@@ -1,5 +1,6 @@
 #include "iterate.hpp"
 #include "problem_mats.hpp"
+#include "product_cone.hpp"
 #include <Eigen/Core>
 
 using namespace Eigen;
