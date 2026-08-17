@@ -3,13 +3,7 @@
 #include <Eigen/Eigenvalues>
 #include <algorithm>
 
-void PSDCone::set_point(const Ref<const Vector<double, Dynamic>> &s) {
-    // vec_to_mat(s, p);
-    // pi.setIdentity();
-    // p.ldlt().solveInPlace(pi);
-}
-
-void PSDCone::hessian_G_product(Matrix<double, Dynamic, Dynamic> &out) const {
+void PSDConeNT::hessian_G_product(Matrix<double, Dynamic, Dynamic> &out) const {
     // pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
     Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
     Tout = Gfrag.contract(Tpi, array<IndexPair<int>, 1>{IndexPair<int>(1, 0)})
@@ -17,23 +11,15 @@ void PSDCone::hessian_G_product(Matrix<double, Dynamic, Dynamic> &out) const {
     tens_to_mat(Tout, out);
 }
 
-void PSDCone::hessian_vector_product(const Ref<const Vector<double, Dynamic>> &v,
-                                     Vector<double, Dynamic> &out) const {
-    if (last_called == SolversEnum::NesterovTodd) {
-        hessian_vector_product_nt(v, out);
-    }
-}
-
-void PSDCone::hessian_vector_product_nt(const Ref<const Vector<double, Dynamic>> &v,
-                                        Vector<double, Dynamic> &out) const {
+void PSDConeNT::hessian_vector_product(const Vector<double, Dynamic> &v,
+                                       Vector<double, Dynamic> &out) const {
     Matrix<double, Dynamic, Dynamic> V(matrix_size, matrix_size);
     vec_to_mat(v, V);
     V = -pi * V.selfadjointView<Lower>() * pi;
     mat_to_vec(V, out);
 }
 
-void PSDCone::set_point_nt(const Ref<const Vector<double, Dynamic>> &s,
-                           const Ref<const Vector<double, Dynamic>> &z) {
+void PSDConeNT::set_point(const Vector<double, Dynamic> &s, const Vector<double, Dynamic> &z) {
     Matrix<double, Dynamic, Dynamic> S(matrix_size, matrix_size);
     Matrix<double, Dynamic, Dynamic> Z(matrix_size, matrix_size);
     Matrix<double, Dynamic, Dynamic> UZ(matrix_size, matrix_size);
@@ -58,8 +44,8 @@ void PSDCone::set_point_nt(const Ref<const Vector<double, Dynamic>> &s,
     pi.noalias() = Ri.transpose() * Ri;
 }
 
-double PSDCone::max_step_size(const Ref<const Vector<double, Dynamic>> &ds,
-                              const Ref<const Vector<double, Dynamic>> &dz) const {
+double PSDConeNT::max_step_size(const Vector<double, Dynamic> &ds,
+                                const Vector<double, Dynamic> &dz) const {
     Matrix<double, Dynamic, Dynamic> dS(matrix_size, matrix_size);
     Matrix<double, Dynamic, Dynamic> dZ(matrix_size, matrix_size);
     vec_to_mat(ds, dS);
@@ -76,10 +62,9 @@ double PSDCone::max_step_size(const Ref<const Vector<double, Dynamic>> &ds,
     return 1 / std::max({0.0, -y_rho, -y_sig});
 }
 
-void PSDCone::compute_residual_nt(double sig, double mu,
-                                  const Ref<const Vector<double, Dynamic>> &ds,
-                                  const Ref<const Vector<double, Dynamic>> &dz,
-                                  Vector<double, Dynamic> &out) const {
+void PSDConeNT::compute_residual(double sig, double mu, const Vector<double, Dynamic> &ds,
+                                 const Vector<double, Dynamic> &dz,
+                                 Vector<double, Dynamic> &out) const {
     out = (sig * mu) * p;
     out.noalias() -= R * lam.asDiagonal() * R.transpose();
     Matrix<double, Dynamic, Dynamic> dS(matrix_size, matrix_size);

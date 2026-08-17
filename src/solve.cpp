@@ -5,20 +5,14 @@
 
 using namespace Eigen;
 
-// it might be possible to pass-by-value since solve is not called very often
-Iterate solve(const ProblemMats &pmats, const ProductCone &pcone) {
+Iterate solve(ProblemDescription &probdesc) {
+    probdesc.preprocess();
     Iterate w;
-    if (pcone.is_symmetric) {
-        initialize_iterate(pmats, pcone, w);
-        while (!should_terminate(w, pmats)) {
-            nesterov_todd_step(w, pmats, pcone);
-        }
+    // We set the problem here
+    if (probdesc.is_symmetric()) {
+        SymProductCone pc(probdesc);
     } else {
-        // There will be steps for avoiding inverse Hessian-vector product here.
-        initialize_iterate(pmats, pcone, w);
-        while (!should_terminate(w, pmats)) {
-            skajaa_ye_step(w, pmats, pcone);
-        }
+        throw std::logic_error("Non-symmetric solver not implemented.");
     }
     return w;
 }

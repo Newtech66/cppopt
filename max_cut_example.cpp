@@ -15,19 +15,18 @@ C = [ 2 -1 -1  0  0]
 #include "iterate.hpp"
 
 int main(){
-    ProblemMats pm;
-    pm.c << 2, -2, -2,  0,  0,
+    ProblemDescription pd;
+    pd.c << 2, -2, -2,  0,  0,
                 3, -2, -2,  0,
                     3,  0, -2,
                         2, -2,
                             2;
-    pm.c *= -1;
-    pm.A = MatrixXd::Zero(5, 15);
-    pm.A(0, 0) = pm.A(1, 5) = pm.A(2, 9) = pm.A(3, 12) = pm.A(4, 14) = 1;
-    pm.b = VectorXd::Ones(5);
-    pm.G = -MatrixXd::Identity(15, 15);
-    pm.h = VectorXd::Zero(15);
-    ProductCone pc;
-    pc.add_psd_cone(5);
-    Iterate w = solve(pm, pc);
+    pd.c *= -1;
+    pd.A = MatrixXd::Zero(5, 15);
+    pd.A(0, 0) = pd.A(1, 5) = pd.A(2, 9) = pd.A(3, 12) = pd.A(4, 14) = 1;
+    pd.b = VectorXd::Ones(5);
+    pd.G = -MatrixXd::Identity(15, 15);
+    pd.h = VectorXd::Zero(15);
+    pd.add_psd_cone(5);
+    Iterate w = solve(pd);
 }

@@ -19,19 +19,14 @@ void solve_6_by_6(const ProblemMats &pmats, const Iterate &res, const Iterate &w
     dwout.k = (res.k - w.k * dwout.t) / w.t;
 }
 
-void solve_3_by_3_fixed(const ProblemMats &pmats, const AuxMats &auxmats, PrimalDualVars &out) {
-    Vector<double, Dynamic> temp = pmats.c - auxmats.HG.transpose() * pmats.h;
-    out.y = auxmats.AGtHGiAti.solve(pmats.b + pmats.A * auxmats.GtHGi.solve(temp));
-    out.x = auxmats.GtHGi.solve(temp - pmats.A.transpose() * out.y);
-    out.z = auxmats.Hh + auxmats.HG * out.x;
-}
-
-void solve_3_by_3_generic(const ProblemMats &pmats, const AuxMats &auxmats,
-                          PrimalDualVars &bAndOut) {
-    bAndOut.x.noalias() -= pmats.G.transpose() * bAndOut.z;
-    auxmats.GtHGi.solveInPlace(bAndOut.x);
-    bAndOut.y.noalias() += pmats.A * bAndOut.x;
-    auxmats.AGtHGiAti.solveInPlace(bAndOut.y);
-    bAndOut.x -= auxmats.GtHGi.solve(pmats.A.transpose() * bAndOut.y);
-    bAndOut.z.noalias() += auxmats.HG * bAndOut.x;
+void solve_3_by_3(const ProblemMats &pmats, const AuxMats &auxmats, const Iterate &r,
+                  PrimalDualVars &out) {
+    out.y = r.pdv.x - auxmats.HG.transpose() * r.pdv.z - pmats.G.transpose() * r.s;
+    out.x = out.y;
+    auxmats.GtHGi.solveInPlace(out.y);
+    out.y = r.pdv.y + pmats.A * out.y;
+    auxmats.AGtHGiAti.solveInPlace(out.y);
+    out.x.noalias() -= pmats.A.transpose() * out.y;
+    auxmats.GtHGi.solveInPlace(out.x);
+    out.z.noalias() = auxmats.Hv + r.s + auxmats.HG * out.x;
 }

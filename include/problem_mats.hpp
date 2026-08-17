@@ -14,10 +14,11 @@ struct ProblemMats {
 struct AuxMats {
     Matrix<double, Dynamic, Dynamic> HG;
     Matrix<double, Dynamic, Dynamic> GtHG;
-    Vector<double, Dynamic> Hh;
+    Vector<double, Dynamic> Hv;
     // by default, LDLT only reads the lower triangle of a matrix
     LDLT<Matrix<double, Dynamic, Dynamic>> GtHGi;
     LDLT<Matrix<double, Dynamic, Dynamic>> AGtHGiAti;
 };
+// TODO: add constructors
 
 #endif /*PROBLEM_MATS_HEADER*/
