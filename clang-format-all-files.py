@@ -1,4 +1,4 @@
-import os
+import pathlib
 import subprocess
 
 directories = ['include', 'src']
@@ -6,7 +6,7 @@ directories = ['include', 'src']
 # Collect files
 files = []
 for dir in directories:
-    for file in os.listdir(os.fsencode(dir)):
-        files.append(dir + '/' + os.fsdecode(file))
+    files.extend(path.relative_to('.') for path in pathlib.Path(dir).rglob('*.[h|c]pp'))
 
-subprocess.run(['clang-format-22', '-i', *files])
+output = subprocess.run(['clang-format-22', '-i', *files], capture_output=True)
+print(output)

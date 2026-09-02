@@ -3,7 +3,7 @@
 #include "iterate.hpp"
 #include "problem_mats.hpp"
 
-void eval_newton_matrix(const Iterate &w, const ProblemMats &pmats,
+void eval_newton_system(const Iterate &w, const ProblemMats &pmats,
                         PrimalDualVars &outpdv, double &outt);
 void solve_6_by_6(const ProblemMats &pmats, const Iterate &res,
                   const Iterate &w, const PrimalDualVars &b1,

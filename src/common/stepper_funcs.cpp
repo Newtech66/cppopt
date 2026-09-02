@@ -2,7 +2,7 @@
 #include "iterate.hpp"
 #include "problem_mats.hpp"
 
-void eval_newton_matrix(const Iterate &w, const ProblemMats &pmats,
+void eval_newton_system(const Iterate &w, const ProblemMats &pmats,
                         PrimalDualVars &outpdv, double &outt) {
     outpdv.x = pmats.A.transpose() * w.pdv.y + pmats.G.transpose() * w.pdv.z +
                w.t * pmats.c;

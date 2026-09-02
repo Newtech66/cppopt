@@ -2,9 +2,8 @@
 
 using namespace Eigen;
 
-Iterate solve(ProblemDescription &probdesc) {
-    probdesc.preprocess();
-    Iterate w;
+Solution solve(ProblemDescription &probdesc) {
+    Solution w;
     // We set the problem here
     if (probdesc.is_symmetric()) {
         SymProductCone pc(probdesc);

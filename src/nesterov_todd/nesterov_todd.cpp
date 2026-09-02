@@ -1,4 +1,4 @@
-#include "iterate.hpp"
+#include "common/iterate.hpp"
 #include "problem_mats.hpp"
 #include "product_cone.hpp"
 #include "stepper_funcs.hpp"
@@ -29,7 +29,7 @@ void nesterov_todd_step(Iterate &w, const ProblemMats &pmats,
     solve_3_by_3(pmats, auxmats, r, b2);
     // First we compute the prediction direction.
     Iterate dw;
-    eval_newton_matrix(w, pmats, r.pdv, r.t);
+    eval_newton_system(w, pmats, r.pdv, r.t);
     r.s = w.pdv.z;
     r.k = w.t * w.k;
     r *= -1;

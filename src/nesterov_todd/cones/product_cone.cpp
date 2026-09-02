@@ -1,4 +1,4 @@
-#include "product_cone.hpp"
+#include "nesterov_todd/cones/product_cone.hpp"
 
 void SymProductCone::set_point(const Vector<double, Dynamic> &s,
                                const Vector<double, Dynamic> &z) {

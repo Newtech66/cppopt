@@ -33,7 +33,7 @@ void skajaa_ye_step(Iterate &w, const ProblemMats &pmats,
     b2.x /= mu;
     // First we compute the prediction direction.
     Iterate w_pred, w_cent, w_pred_toa, w_cent_toa;
-    eval_newton_matrix(w, pmats, r.pdv, r.t);
+    eval_newton_system(w, pmats, r.pdv, r.t);
     r.pdv.y *= mu;
     r.pdv.z *= mu;
     r.s = w.pdv.z;
