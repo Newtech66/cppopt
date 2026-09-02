@@ -21,3 +21,6 @@ compile_commands.json
 
 # Internal documentation folder
 internal/
+
+# Python folders
+__pycache__/

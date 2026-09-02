@@ -6,15 +6,17 @@
 
 using namespace Eigen;
 
-void nesterov_todd_step(Iterate &w, const ProblemMats &pmats, SymProductCone &pcone,
-                        AuxMats &auxmats) {
+void nesterov_todd_step(Iterate &w, const ProblemMats &pmats,
+                        SymProductCone &pcone, AuxMats &auxmats) {
     pcone.set_point(w.s, w.pdv.z);
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
-    // All auxiliary matrices are fixed for all substeps. So we can precompute them.
+    // All auxiliary matrices are fixed for all substeps. So we can precompute
+    // them.
     pcone.hessian_G_product(auxmats.HG);
     auxmats.GtHG.noalias() = pmats.G.transpose() * auxmats.HG;
     auxmats.GtHGi.compute(auxmats.GtHG);
-    auxmats.AGtHGiAti.compute(pmats.A * auxmats.GtHGi.solve(pmats.A.transpose()));
+    auxmats.AGtHGiAti.compute(pmats.A *
+                              auxmats.GtHGi.solve(pmats.A.transpose()));
     // The result of the 3x3 computation with (dx2, dy2, dz2) is always
     // fixed. So that can be precomputed as well.
     Iterate r;

@@ -19,7 +19,8 @@ void PSDConeNT::hessian_vector_product(const Vector<double, Dynamic> &v,
     mat_to_vec(V, out);
 }
 
-void PSDConeNT::set_point(const Vector<double, Dynamic> &s, const Vector<double, Dynamic> &z) {
+void PSDConeNT::set_point(const Vector<double, Dynamic> &s,
+                          const Vector<double, Dynamic> &z) {
     Matrix<double, Dynamic, Dynamic> S(matrix_size, matrix_size);
     Matrix<double, Dynamic, Dynamic> Z(matrix_size, matrix_size);
     Matrix<double, Dynamic, Dynamic> UZ(matrix_size, matrix_size);
@@ -37,8 +38,9 @@ void PSDConeNT::set_point(const Vector<double, Dynamic> &s, const Vector<double,
     lamih = lam.cwiseInverse().cwiseSqrt();
     R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
     Ri.noalias() = lam.cwiseSqrt().asDiagonal() * svd.matrixV().adjoint();
-    // the solve can be avoided using lamih.asDiagonal() * svd.matrixU().adjoint() * UZ
-    // but this requires computing the U matrix in the SVD
+    // the solve can be avoided using lamih.asDiagonal() *
+    // svd.matrixU().adjoint() * UZ but this requires computing the U matrix in
+    // the SVD
     cholS.matrixL().solveInPlace<OnTheRight>(Ri);
     p.noalias() = R * R.transpose();
     pi.noalias() = Ri.transpose() * Ri;
@@ -52,17 +54,22 @@ double PSDConeNT::max_step_size(const Vector<double, Dynamic> &ds,
     vec_to_mat(dz, dZ);
     Matrix<double, Dynamic, Dynamic> rho(matrix_size, matrix_size);
     Matrix<double, Dynamic, Dynamic> sig(matrix_size, matrix_size);
-    rho.noalias() = lamih.asDiagonal() * dS.selfadjointView<Lower>() * lamih.asDiagonal();
-    sig.noalias() = lamih.asDiagonal() * dZ.selfadjointView<Lower>() * lamih.asDiagonal();
+    rho.noalias() =
+        lamih.asDiagonal() * dS.selfadjointView<Lower>() * lamih.asDiagonal();
+    sig.noalias() =
+        lamih.asDiagonal() * dZ.selfadjointView<Lower>() * lamih.asDiagonal();
     SelfAdjointEigenSolver<Matrix<double, Dynamic, Dynamic>> saes;
     saes.compute(rho);
-    double y_rho = *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
+    double y_rho =
+        *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
     saes.compute(sig);
-    double y_sig = *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
+    double y_sig =
+        *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
     return 1 / std::max({0.0, -y_rho, -y_sig});
 }
 
-void PSDConeNT::compute_residual(double sig, double mu, const Vector<double, Dynamic> &ds,
+void PSDConeNT::compute_residual(double sig, double mu,
+                                 const Vector<double, Dynamic> &ds,
                                  const Vector<double, Dynamic> &dz,
                                  Vector<double, Dynamic> &out) const {
     out = (sig * mu) * p;
@@ -72,6 +79,7 @@ void PSDConeNT::compute_residual(double sig, double mu, const Vector<double, Dyn
     Matrix<double, Dynamic, Dynamic> temp(matrix_size, matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
-    temp.noalias() = dS.selfadjointView<Lower>() * (dZ.selfadjointView<Lower>() * p);
+    temp.noalias() =
+        dS.selfadjointView<Lower>() * (dZ.selfadjointView<Lower>() * p);
     out -= (temp + temp.transpose()) / 2;
 }
