@@ -1,13 +1,11 @@
 #include "common/iterate.hpp"
+#include "common/stepper_funcs.hpp"
+#include "nesterov_todd/cones/product_cone.hpp"
 #include "problem_mats.hpp"
-#include "product_cone.hpp"
-#include "stepper_funcs.hpp"
-#include <Eigen/Core>
 
-using namespace Eigen;
-
-void nesterov_todd_step(Iterate &w, const ProblemMats &pmats,
-                        SymProductCone &pcone, AuxMats &auxmats) {
+namespace Sym {
+  void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone,
+            AuxMats& auxmats) {
     pcone.set_point(w.s, w.pdv.z);
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
     // All auxiliary matrices are fixed for all substeps. So we can precompute
@@ -50,4 +48,5 @@ void nesterov_todd_step(Iterate &w, const ProblemMats &pmats,
     alpha = pcone.max_step_size(dw.s, dw.pdv.z);
     // call update_point?
     w += 0.99 * alpha * dw;
-}
+  }
+} // namespace Sym
