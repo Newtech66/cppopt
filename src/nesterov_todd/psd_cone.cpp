@@ -1,0 +1,90 @@
+#include "nesterov_todd/psd_cone.hpp"
+#include "conversions.hpp"
+#include <Eigen/Cholesky>
+#include <Eigen/Eigenvalues>
+#include <Eigen/SVD>
+
+namespace Sym {
+  void PSD::set_point(const Vector& s, const Vector& z) {
+    Matrix S(matrix_size, matrix_size);
+    Matrix Z(matrix_size, matrix_size);
+    Matrix UZ(matrix_size, matrix_size);
+    vec_to_mat(s, S);
+    vec_to_mat(z, Z);
+    // can we use LDLT here?
+    Eigen::LLT<Matrix> cholS, cholZ;
+    cholS.compute(S);
+    cholZ.compute(Z);
+    UZ = cholZ.matrixU();
+    Eigen::BDCSVD<Matrix, Eigen::ComputeThinV> svd;
+    UZ = UZ * cholS.matrixL();
+    svd.compute(UZ);
+    lam = svd.singularValues();
+    lamih = lam.cwiseInverse().cwiseSqrt();
+    R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
+    Ri.noalias() = lam.cwiseSqrt().asDiagonal() * svd.matrixV().adjoint();
+    // the solve can be avoided using lamih.asDiagonal() *
+    // svd.matrixU().adjoint() * UZ but this requires computing the U matrix in
+    // the SVD
+    cholS.matrixL().solveInPlace<Eigen::OnTheRight>(Ri);
+    p.noalias() = R * R.transpose();
+    pi.noalias() = Ri.transpose() * Ri;
+  }
+
+  void PSD::hessian_G_product(Matrix& out) const {
+    // pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
+    Eigen::Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
+    Tout = Gfrag
+               .contract(Tpi,
+                         std::array<Eigen::IndexPair<int>, 1>{
+                             Eigen::IndexPair<int>(1, 0)})
+               .contract(Tpi, std::array<Eigen::IndexPair<int>, 1>{
+                                  Eigen::IndexPair<int>(0, 1)});
+    tens_to_mat(Tout, out);
+  }
+
+  void PSD::hessian_vector_product(const Vector& v, Vector& out) const {
+    Matrix V(matrix_size, matrix_size);
+    vec_to_mat(v, V);
+    V = -pi * V.selfadjointView<Eigen::Lower>() * pi;
+    mat_to_vec(V, out);
+  }
+
+  double PSD::lam_squared_norm() const { return lam.squaredNorm(); }
+
+  double PSD::max_step_size(const Vector& ds, const Vector& dz) const {
+    Matrix dS(matrix_size, matrix_size);
+    Matrix dZ(matrix_size, matrix_size);
+    vec_to_mat(ds, dS);
+    vec_to_mat(dz, dZ);
+    Matrix rho(matrix_size, matrix_size);
+    Matrix sig(matrix_size, matrix_size);
+    rho.noalias() = lamih.asDiagonal() * dS.selfadjointView<Eigen::Lower>() *
+                    lamih.asDiagonal();
+    sig.noalias() = lamih.asDiagonal() * dZ.selfadjointView<Eigen::Lower>() *
+                    lamih.asDiagonal();
+    Eigen::SelfAdjointEigenSolver<Matrix> saes;
+    saes.compute(rho);
+    double y_rho =
+        *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
+    saes.compute(sig);
+    double y_sig =
+        *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
+    return 1 / std::max({0.0, -y_rho, -y_sig});
+  }
+
+  void PSD::compute_residual(double sig, double mu, const Vector& ds,
+                             const Vector& dz, Vector& out) const {
+    using Matrix = Matrix;
+    out = (sig * mu) * p;
+    out.noalias() -= R * lam.asDiagonal() * R.transpose();
+    Matrix dS(matrix_size, matrix_size);
+    Matrix dZ(matrix_size, matrix_size);
+    Matrix temp(matrix_size, matrix_size);
+    vec_to_mat(ds, dS);
+    vec_to_mat(dz, dZ);
+    temp.noalias() = dS.selfadjointView<Eigen::Lower>() *
+                     (dZ.selfadjointView<Eigen::Lower>() * p);
+    out -= (temp + temp.transpose()) / 2;
+  }
+} // namespace Sym

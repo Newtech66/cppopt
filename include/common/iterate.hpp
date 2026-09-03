@@ -1,5 +1,5 @@
-#ifndef ITERATE_HEADER
-#define ITERATE_HEADER
+#ifndef COMMON_ITERATE_HEADER
+#define COMMON_ITERATE_HEADER
 
 #include <Eigen/Core>
 
@@ -128,4 +128,4 @@ inline Iterate operator/(const double& lhs, Iterate rhs) {
 }
 // TODO: Implement constructors.
 
-#endif /*ITERATE_HEADER*/
+#endif /*COMMON_ITERATE_HEADER*/

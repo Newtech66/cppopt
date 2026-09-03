@@ -1,5 +1,7 @@
 #include "conversions.hpp"
 
+using namespace Eigen;
+
 void vec_to_mat(const Vector<double, Dynamic>& vec,
                 Matrix<double, Dynamic, Dynamic>& out) {
   int msz = out.rows();

@@ -1,0 +1,29 @@
+#ifndef PRODUCT_CONE_HEADER
+#define PRODUCT_CONE_HEADER
+
+#include "cone.hpp"
+#include <Eigen/Core>
+
+namespace Sym {
+  class ProductCone final : public Cone {
+    using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
+    using Vector = Eigen::Vector<double, Eigen::Dynamic>;
+
+  private:
+    int degree_, num_variables_;
+    std::vector<std::pair<int, Cone*>> cones;
+
+  public:
+    int degree() const { return degree_; }
+    int num_variables() const { return num_variables_; }
+    void set_point(const Vector& s, const Vector& z) override;
+    void hessian_G_product(Matrix& out) const override;
+    void hessian_vector_product(const Vector& v, Vector& out) const override;
+    double lam_squared_norm() const override;
+    double max_step_size(const Vector& ds, const Vector& dz) const override;
+    void compute_residual(double sig, double mu, const Vector& ds,
+                          const Vector& dz, Vector& out) const override;
+  };
+} // namespace Sym
+
+#endif /*PRODUCT_CONE_HEADER*/

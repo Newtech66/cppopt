@@ -1,6 +1,7 @@
-#ifndef PROBLEM_DESCRIPTION_HEADER
-#define PROBLEM_DESCRIPTION_HEADER
+#ifndef COMMON_PROBLEM_DESCRIPTION_HEADER
+#define COMMON_PROBLEM_DESCRIPTION_HEADER
 
+#include "cone_specifications.hpp"
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
 
@@ -13,7 +14,9 @@ private:
   Vector c, b, h;
   Matrix A, G;
   SparseMatrix A_sparse, G_sparse;
-  // ConeList?
+  std::vector<std::pair<ConeTypes, int>> cones;
+  std::vector<PSDData> psd;
+
 public:
   // Dense methods
   void set_A(const Matrix& A);
@@ -25,7 +28,7 @@ public:
   void set_A(const SparseMatrix& A);
   void set_G(const SparseMatrix& G);
   // Cone methods
-  void set_psd(int dim);
+  void add_psd(int dim);
 };
 
-#endif /*PROBLEM_DESCRIPTION_HEADER*/
+#endif /*COMMON_PROBLEM_DESCRIPTION_HEADER*/

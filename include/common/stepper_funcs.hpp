@@ -1,5 +1,5 @@
-#ifndef STEPPER_FUNCS_HEADER
-#define STEPPER_FUNCS_HEADER
+#ifndef COMMON_STEPPER_FUNCS_HEADER
+#define COMMON_STEPPER_FUNCS_HEADER
 #include "iterate.hpp"
 #include "problem_mats.hpp"
 
@@ -11,4 +11,4 @@ void solve_6_by_6(const ProblemMats& pmats, const Iterate& res,
 void solve_3_by_3(const ProblemMats& pmats, const AuxMats& auxmats,
                   const Iterate& r, PrimalDualVars& out);
 
-#endif /*STEPPER_FUNCS_HEADER*/
+#endif /*COMMON_STEPPER_FUNCS_HEADER*/

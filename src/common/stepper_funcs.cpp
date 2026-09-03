@@ -1,5 +1,5 @@
-#include "stepper_funcs.hpp"
-#include "iterate.hpp"
+#include "common/stepper_funcs.hpp"
+#include "common/iterate.hpp"
 #include "problem_mats.hpp"
 
 void eval_newton_system(const Iterate& w, const ProblemMats& pmats,

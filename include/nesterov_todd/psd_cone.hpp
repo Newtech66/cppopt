@@ -1,0 +1,34 @@
+#ifndef PSD_CONE_HEADER
+#define PSD_CONE_HEADER
+
+#include "cone.hpp"
+#include <Eigen/Core>
+#include <unsupported/Eigen/Tensor>
+
+namespace Sym {
+  class PSD final : public Cone {
+    using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
+    using Vector = Eigen::Vector<double, Eigen::Dynamic>;
+
+  private:
+    int matrix_size;
+    Eigen::Tensor<double, 3> Gfrag;
+    Eigen::TensorMap<double, 3> Tpi;
+    Matrix p, pi, R, Ri;
+    Vector lam, lamih;
+
+  public:
+    int num_variables() const override {
+      return matrix_size * (matrix_size + 1) / 2;
+    }
+    void set_point(const Vector& s, const Vector& z) override;
+    void hessian_G_product(Matrix& out) const override;
+    void hessian_vector_product(const Vector& v, Vector& out) const override;
+    double lam_squared_norm() const override;
+    double max_step_size(const Vector& ds, const Vector& dz) const override;
+    void compute_residual(double sig, double mu, const Vector& ds,
+                          const Vector& dz, Vector& out) const override;
+  };
+} // namespace Sym
+
+#endif /*PSD_CONE_HEADER*/
