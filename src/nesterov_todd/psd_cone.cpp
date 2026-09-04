@@ -5,6 +5,11 @@
 #include <Eigen/SVD>
 
 namespace Sym {
+  void PSD::default_point(Eigen::Ref<Vector> s, Eigen::Ref<Vector> z) const {
+    mat_to_vec(Matrix::Identity(data.matrix_size, data.matrix_size), s);
+    mat_to_vec(Matrix::Identity(data.matrix_size, data.matrix_size), z);
+  }
+
   void PSD::set_point(const Eigen::Ref<const Vector>& s,
                       const Eigen::Ref<const Vector>& z) {
     Matrix S(data.matrix_size, data.matrix_size);

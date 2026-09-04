@@ -11,6 +11,8 @@ namespace Sym {
   public:
     virtual int degree() const = 0;
     virtual int num_variables() const = 0;
+    virtual void default_point(Eigen::Ref<Vector> s,
+                               Eigen::Ref<Vector> z) const = 0;
     virtual void set_point(const Eigen::Ref<const Vector>& s,
                            const Eigen::Ref<const Vector>& z) = 0;
     virtual void hessian_G_product(Eigen::Ref<Matrix> out) const = 0;

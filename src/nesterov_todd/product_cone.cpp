@@ -11,8 +11,8 @@ namespace Sym {
       switch (conetype) {
       case ConeTypes::PSD:
         cones.emplace_back(num_variables_, new PSD(probdesc.get_psd(index)));
-        degree_ += cones.back()->degree();
-        num_variables_ += cones.back()->num_variables();
+        degree_ += cones.back().second->degree();
+        num_variables_ += cones.back().second->num_variables();
         break;
       default:
         throw std::logic_error(
@@ -23,8 +23,17 @@ namespace Sym {
     if (num_variables_ != n_conic) {
       throw std::range_error(
           "Number of conic variables does not match number of conic variables "
-          "derived from cone specifications!")
+          "derived from cone specifications!");
     }
+  }
+
+  void ProductCone::default_point(Eigen::Ref<Vector> s,
+                                  Eigen::Ref<Vector> z) const {
+    std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
+      auto [offset, cone] = item;
+      auto inds = Eigen::seqN(offset, cone->num_variables());
+      cone->default_point(s(inds), z(inds));
+    });
   }
 
   void ProductCone::set_point(const Eigen::Ref<const Vector>& s,
