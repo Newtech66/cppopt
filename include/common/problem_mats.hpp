@@ -18,6 +18,11 @@ struct AuxMats {
   // by default, LDLT only reads the lower triangle of a matrix
   Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> GtHGi;
   Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> AGtHGiAti;
+  AuxMats(int n_conic) {
+    HG.resize(n_conic, n_conic);
+    GtHG.resize(n_conic, n_conic);
+    Hv.resize(n_conic);
+  }
 };
 
 #endif /*PROBLEM_MATS_HEADER*/

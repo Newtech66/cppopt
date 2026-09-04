@@ -14,6 +14,9 @@ namespace Sym {
         degree_ += cones.back()->degree();
         num_variables_ += cones.back()->num_variables();
         break;
+      default:
+        throw std::logic_error(
+            "Unsupported cone for symmetric (Nesterov-Todd) solver!");
       }
     }
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
@@ -24,7 +27,8 @@ namespace Sym {
     }
   }
 
-  void ProductCone::set_point(const Vector& s, const Vector& z) {
+  void ProductCone::set_point(const Eigen::Ref<const Vector>& s,
+                              const Eigen::Ref<const Vector>& z) {
     std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
       auto [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
@@ -32,7 +36,7 @@ namespace Sym {
     });
   }
 
-  void ProductCone::hessian_G_product(Matrix& out) const {
+  void ProductCone::hessian_G_product(Eigen::Ref<Matrix> out) const {
     std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
       auto [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
@@ -40,7 +44,8 @@ namespace Sym {
     });
   }
 
-  void ProductCone::hessian_vector_product(const Vector& v, Vector& out) const {
+  void ProductCone::hessian_vector_product(const Eigen::Ref<const Vector>& v,
+                                           Eigen::Ref<Vector> out) const {
     std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
       auto [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
@@ -55,7 +60,8 @@ namespace Sym {
     });
   }
 
-  double ProductCone::max_step_size(const Vector& ds, const Vector& dz) const {
+  double ProductCone::max_step_size(const Eigen::Ref<const Vector>& ds,
+                                    const Eigen::Ref<const Vector>& dz) const {
     std::vector<double> step_sizes(cones.size());
     std::transform(cones.begin(), cones.end(), step_sizes.begin(),
                    [&](std::pair<int, Cone*> item) {
@@ -66,12 +72,19 @@ namespace Sym {
     return *std::min_element(step_sizes.begin(), step_sizes.end());
   }
 
-  void ProductCone::compute_residual(double sig, double mu, const Vector& ds,
-                                     const Vector& dz, Vector& out) const {
+  void ProductCone::compute_residual(double sig, double mu,
+                                     const Eigen::Ref<const Vector>& ds,
+                                     const Eigen::Ref<const Vector>& dz,
+                                     Eigen::Ref<Vector> out) const {
     std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
       auto [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       cone->compute_residual(sig, mu, ds(inds), dz(inds), out(inds));
     });
+  }
+
+  ProductCone::~ProductCone() {
+    std::for_each(cones.begin(), cones.end(),
+                  [&](std::pair<int, Cone*> item) { delete item.second; });
   }
 } // namespace Sym

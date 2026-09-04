@@ -5,10 +5,11 @@
 #include <Eigen/SVD>
 
 namespace Sym {
-  void PSD::set_point(const Vector& s, const Vector& z) {
-    Matrix S(matrix_size, matrix_size);
-    Matrix Z(matrix_size, matrix_size);
-    Matrix UZ(matrix_size, matrix_size);
+  void PSD::set_point(const Eigen::Ref<const Vector>& s,
+                      const Eigen::Ref<const Vector>& z) {
+    Matrix S(data.matrix_size, data.matrix_size);
+    Matrix Z(data.matrix_size, data.matrix_size);
+    Matrix UZ(data.matrix_size, data.matrix_size);
     vec_to_mat(s, S);
     vec_to_mat(z, Z);
     // can we use LDLT here?
@@ -31,9 +32,12 @@ namespace Sym {
     pi.noalias() = Ri.transpose() * Ri;
   }
 
-  void PSD::hessian_G_product(Matrix& out) const {
+  void PSD::hessian_G_product(Eigen::Ref<Matrix> out) const {
     // pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
-    Eigen::Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
+    Eigen::Tensor<double, 3> Tout(data.matrix_size, data.matrix_size,
+                                  out.cols());
+    Eigen::TensorMap<const Eigen::Tensor<double, 2>> Tpi(
+        pi.data(), data.matrix_size, data.matrix_size);
     Tout = Gfrag
                .contract(Tpi,
                          std::array<Eigen::IndexPair<int>, 1>{
@@ -43,8 +47,9 @@ namespace Sym {
     tens_to_mat(Tout, out);
   }
 
-  void PSD::hessian_vector_product(const Vector& v, Vector& out) const {
-    Matrix V(matrix_size, matrix_size);
+  void PSD::hessian_vector_product(const Eigen::Ref<const Vector>& v,
+                                   Eigen::Ref<Vector> out) const {
+    Matrix V(data.matrix_size, data.matrix_size);
     vec_to_mat(v, V);
     V = -pi * V.selfadjointView<Eigen::Lower>() * pi;
     mat_to_vec(V, out);
@@ -52,13 +57,14 @@ namespace Sym {
 
   double PSD::lam_squared_norm() const { return lam.squaredNorm(); }
 
-  double PSD::max_step_size(const Vector& ds, const Vector& dz) const {
-    Matrix dS(matrix_size, matrix_size);
-    Matrix dZ(matrix_size, matrix_size);
+  double PSD::max_step_size(const Eigen::Ref<const Vector>& ds,
+                            const Eigen::Ref<const Vector>& dz) const {
+    Matrix dS(data.matrix_size, data.matrix_size);
+    Matrix dZ(data.matrix_size, data.matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
-    Matrix rho(matrix_size, matrix_size);
-    Matrix sig(matrix_size, matrix_size);
+    Matrix rho(data.matrix_size, data.matrix_size);
+    Matrix sig(data.matrix_size, data.matrix_size);
     rho.noalias() = lamih.asDiagonal() * dS.selfadjointView<Eigen::Lower>() *
                     lamih.asDiagonal();
     sig.noalias() = lamih.asDiagonal() * dZ.selfadjointView<Eigen::Lower>() *
@@ -73,14 +79,16 @@ namespace Sym {
     return 1 / std::max({0.0, -y_rho, -y_sig});
   }
 
-  void PSD::compute_residual(double sig, double mu, const Vector& ds,
-                             const Vector& dz, Vector& out) const {
+  void PSD::compute_residual(double sig, double mu,
+                             const Eigen::Ref<const Vector>& ds,
+                             const Eigen::Ref<const Vector>& dz,
+                             Eigen::Ref<Vector> out) const {
     using Matrix = Matrix;
     out = (sig * mu) * p;
     out.noalias() -= R * lam.asDiagonal() * R.transpose();
-    Matrix dS(matrix_size, matrix_size);
-    Matrix dZ(matrix_size, matrix_size);
-    Matrix temp(matrix_size, matrix_size);
+    Matrix dS(data.matrix_size, data.matrix_size);
+    Matrix dZ(data.matrix_size, data.matrix_size);
+    Matrix temp(data.matrix_size, data.matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
     temp.noalias() = dS.selfadjointView<Eigen::Lower>() *

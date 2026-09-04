@@ -18,13 +18,19 @@ namespace Sym {
     ProductCone(const ProblemDescription& probdesc);
     int degree() const { return degree_; }
     int num_variables() const { return num_variables_; }
-    void set_point(const Vector& s, const Vector& z) override;
-    void hessian_G_product(Matrix& out) const override;
-    void hessian_vector_product(const Vector& v, Vector& out) const override;
+    void set_point(const Eigen::Ref<const Vector>& s,
+                   const Eigen::Ref<const Vector>& z) override;
+    void hessian_G_product(Eigen::Ref<Matrix> out) const override;
+    void hessian_vector_product(const Eigen::Ref<const Vector>& v,
+                                Eigen::Ref<Vector> out) const override;
     double lam_squared_norm() const override;
-    double max_step_size(const Vector& ds, const Vector& dz) const override;
-    void compute_residual(double sig, double mu, const Vector& ds,
-                          const Vector& dz, Vector& out) const override;
+    double max_step_size(const Eigen::Ref<const Vector>& ds,
+                         const Eigen::Ref<const Vector>& dz) const override;
+    void compute_residual(double sig, double mu,
+                          const Eigen::Ref<const Vector>& ds,
+                          const Eigen::Ref<const Vector>& dz,
+                          Eigen::Ref<Vector> out) const override;
+    ~ProductCone();
   };
 } // namespace Sym
 

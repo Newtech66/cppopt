@@ -12,6 +12,7 @@ C = [ 2 -1 -1  0  0]
 
 #include "common/problem_description.hpp"
 #include "common/solution.hpp"
+#include "nesterov_todd/solve.hpp"
 
 int main(){
     /*
@@ -21,15 +22,13 @@ int main(){
     n_lincon = number of linear constraints
     n_conic = number of conic variables
     */
-    ProblemDescription pd(n_primal, n_lincon, n_conic);
+    ProblemDescription pd(15, 5, 15);
     /*
     Initial value of c, A, b, h is 0. Initial value of G is -Id.
     */
     pd.c = /*c*/;
     pd.A = /*A*/;
     pd.b = /*b*/;
-    pd.G = /*G*/;
-    pd.h = /*h*/;
     /*
     There are likewise other methods to add other cones.
     There is internal validation to ensure that the sum of variables from all
@@ -37,12 +36,12 @@ int main(){
 
     I considered adding a method to remove cones, but let's keep complexity low.
     */
-    pd.add_psd(/*size*/, /*is_complex*/);
+    pd.add_psd(5);
     /*
     I chose solve(pd) over pd.solve(). Why? I don't know.
     Consider a SolverOptions class or similar to pass user options. 
     The solve() function returns a Solution class that holds data about the
     final result. It should only have getter methods and no setters.
     */
-    Solution sol = solve(pd, /*options?*/);
+    Solution sol = Sym::solve(pd);
 }

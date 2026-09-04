@@ -11,13 +11,19 @@ namespace Sym {
   public:
     virtual int degree() const = 0;
     virtual int num_variables() const = 0;
-    virtual void set_point(const Vector& s, const Vector& z) = 0;
-    virtual void hessian_G_product(Matrix& out) const = 0;
-    virtual void hessian_vector_product(const Vector& v, Vector& out) const = 0;
+    virtual void set_point(const Eigen::Ref<const Vector>& s,
+                           const Eigen::Ref<const Vector>& z) = 0;
+    virtual void hessian_G_product(Eigen::Ref<Matrix> out) const = 0;
+    virtual void hessian_vector_product(const Eigen::Ref<const Vector>& v,
+                                        Eigen::Ref<Vector> out) const = 0;
     virtual double lam_squared_norm() const = 0;
-    virtual double max_step_size(const Vector& ds, const Vector& dz) const = 0;
-    virtual void compute_residual(double sig, double mu, const Vector& ds,
-                                  const Vector& dz, Vector& out) const = 0;
+    virtual double max_step_size(const Eigen::Ref<const Vector>& ds,
+                                 const Eigen::Ref<const Vector>& dz) const = 0;
+    virtual void compute_residual(double sig, double mu,
+                                  const Eigen::Ref<const Vector>& ds,
+                                  const Eigen::Ref<const Vector>& dz,
+                                  Eigen::Ref<Vector> out) const = 0;
+    virtual ~Cone() = default;
   };
 } // namespace Sym
 
