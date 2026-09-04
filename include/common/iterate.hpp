@@ -5,24 +5,28 @@
 
 struct PrimalDualVars {
   Eigen::Vector<double, Eigen::Dynamic> x, y, z;
+
   PrimalDualVars& operator+=(const PrimalDualVars& rhs) {
     this->x += rhs.x;
     this->y += rhs.y;
     this->z += rhs.z;
     return *this;
   }
+
   PrimalDualVars& operator-=(const PrimalDualVars& rhs) {
     this->x -= rhs.x;
     this->y -= rhs.y;
     this->z -= rhs.z;
     return *this;
   }
+
   PrimalDualVars& operator*=(const double& rhs) {
     this->x *= rhs;
     this->y *= rhs;
     this->z *= rhs;
     return *this;
   }
+
   PrimalDualVars& operator/=(const double& rhs) {
     this->x *= rhs;
     this->y *= rhs;
@@ -65,6 +69,7 @@ struct Iterate {
   PrimalDualVars pdv;
   Eigen::Vector<double, Eigen::Dynamic> s;
   double t, k;
+
   Iterate& operator+=(const Iterate& rhs) {
     this->pdv += rhs.pdv;
     this->s += rhs.s;
@@ -72,6 +77,7 @@ struct Iterate {
     this->k += rhs.k;
     return *this;
   }
+
   Iterate& operator-=(const Iterate& rhs) {
     this->pdv -= rhs.pdv;
     this->s -= rhs.s;
@@ -79,6 +85,7 @@ struct Iterate {
     this->k -= rhs.k;
     return *this;
   }
+
   Iterate& operator*=(const double& rhs) {
     this->pdv *= rhs;
     this->s *= rhs;
@@ -86,6 +93,7 @@ struct Iterate {
     this->k *= rhs;
     return *this;
   }
+
   Iterate& operator/=(const double& rhs) {
     this->pdv /= rhs;
     this->s /= rhs;

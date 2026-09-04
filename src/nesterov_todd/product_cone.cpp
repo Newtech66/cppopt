@@ -10,7 +10,7 @@ namespace Sym {
     for (auto [conetype, index] : probdesc.list_cones()) {
       switch (conetype) {
       case ConeTypes::PSD:
-        cones.emplace_back(num_variables_, new PSD(probdesc.get_psd(index)));
+        cones.emplace_back(num_variables_, new PSD(probdesc.get_psd_at(index)));
         degree_ += cones.back().second->degree();
         num_variables_ += cones.back().second->num_variables();
         break;

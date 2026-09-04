@@ -20,6 +20,6 @@ void ProblemDescription::add_psd(int dim) {
   psd.emplace_back(dim);
 }
 
-const PSDData& ProblemDescription::get_psd(int index) const {
+const PSDData& ProblemDescription::get_psd_at(int index) const {
   return psd.at(index);
 }

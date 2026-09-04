@@ -13,6 +13,7 @@ namespace Sym {
     auxmats.AGtHGiAti.compute(pmats.A *
                               auxmats.GtHGi.solve(pmats.A.transpose()));
   }
+
   void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone,
             AuxMats& auxmats) {
     Iterate r, dw;

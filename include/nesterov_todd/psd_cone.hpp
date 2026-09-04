@@ -19,10 +19,13 @@ namespace Sym {
 
   public:
     PSD(const PSDData& data);
+
     int degree() const override { return data.matrix_size; }
+
     int num_variables() const override {
       return data.matrix_size * (data.matrix_size + 1) / 2;
     }
+
     void default_point(Eigen::Ref<Vector> s,
                        Eigen::Ref<Vector> z) const override;
     void set_point(const Eigen::Ref<const Vector>& s,

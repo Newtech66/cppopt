@@ -17,13 +17,15 @@ public:
   Matrix A, G;
   Vector c, b, h;
   ProblemDescription(int n_primal, int n_lincon, int n_conic);
+
   std::array<int, 3> dimensions() const {
     return {n_primal, n_lincon, n_conic};
   }
+
   // Cone methods
   const std::vector<std::pair<ConeTypes, int>>& list_cones() const;
   void add_psd(int dim);
-  const PSDData& get_psd(int index) const;
+  const PSDData& get_psd_at(int index) const;
 };
 
 #endif /*COMMON_PROBLEM_DESCRIPTION_HEADER*/
