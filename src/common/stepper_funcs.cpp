@@ -1,6 +1,6 @@
 #include "common/stepper_funcs.hpp"
 #include "common/iterate.hpp"
-#include "problem_mats.hpp"
+#include "common/problem_mats.hpp"
 
 void eval_newton_system(const Iterate& w, const ProblemMats& pmats,
                         PrimalDualVars& outpdv, double& outt) {
@@ -20,15 +20,15 @@ void solve_6_by_6(const ProblemMats& pmats, const Iterate& res,
        pmats.h.dot(b1.z)) /
       (w.k / w.t + pmats.c.dot(b2.x) + pmats.b.dot(b2.y) + pmats.h.dot(b2.z));
   dwout.pdv = b1 - dwout.t * b2;
-  dwout.s = -pmats.G * dwout.pdv.x + dwout.t * pmats.h - res.pdv.z;
+  dwout.s.noalias() = -pmats.G * dwout.pdv.x + dwout.t * pmats.h - res.pdv.z;
   dwout.k = (res.k - w.k * dwout.t) / w.t;
 }
 
 void solve_3_by_3(const ProblemMats& pmats, const AuxMats& auxmats,
                   const Iterate& r, PrimalDualVars& out) {
-  out.y =
+  out.y.noalias() =
       r.pdv.x - auxmats.HG.transpose() * r.pdv.z - pmats.G.transpose() * r.s;
-  out.x = out.y;
+  out.x.noalias() = out.y;
   auxmats.GtHGi.solveInPlace(out.y);
   out.y = r.pdv.y + pmats.A * out.y;
   auxmats.AGtHGiAti.solveInPlace(out.y);

@@ -1,6 +1,7 @@
 #ifndef PRODUCT_CONE_HEADER
 #define PRODUCT_CONE_HEADER
 
+#include "common/problem_description.hpp"
 #include "cone.hpp"
 #include <Eigen/Core>
 
@@ -14,6 +15,7 @@ namespace Sym {
     std::vector<std::pair<int, Cone*>> cones;
 
   public:
+    ProductCone(const ProblemDescription& probdesc);
     int degree() const { return degree_; }
     int num_variables() const { return num_variables_; }
     void set_point(const Vector& s, const Vector& z) override;

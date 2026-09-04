@@ -2,6 +2,7 @@
 #define PSD_CONE_HEADER
 
 #include "cone.hpp"
+#include "cone_specifications.hpp"
 #include <Eigen/Core>
 #include <unsupported/Eigen/Tensor>
 
@@ -11,15 +12,17 @@ namespace Sym {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
-    int matrix_size;
+    PSDData data;
     Eigen::Tensor<double, 3> Gfrag;
     Eigen::TensorMap<double, 3> Tpi;
     Matrix p, pi, R, Ri;
     Vector lam, lamih;
 
   public:
+    PSD(const PSDData& data);
+    int degree() const override { return data.matrix_size; }
     int num_variables() const override {
-      return matrix_size * (matrix_size + 1) / 2;
+      return data.matrix_size * (data.matrix_size + 1) / 2;
     }
     void set_point(const Vector& s, const Vector& z) override;
     void hessian_G_product(Matrix& out) const override;

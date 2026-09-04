@@ -3,10 +3,8 @@
 
 #include <Eigen/Core>
 
-using namespace Eigen;
-
 struct PrimalDualVars {
-  Vector<double, Dynamic> x, y, z;
+  Eigen::Vector<double, Eigen::Dynamic> x, y, z;
   PrimalDualVars& operator+=(const PrimalDualVars& rhs) {
     this->x += rhs.x;
     this->y += rhs.y;
@@ -65,7 +63,7 @@ inline PrimalDualVars operator/(const double& lhs, PrimalDualVars rhs) {
 
 struct Iterate {
   PrimalDualVars pdv;
-  Vector<double, Dynamic> s;
+  Eigen::Vector<double, Eigen::Dynamic> s;
   double t, k;
   Iterate& operator+=(const Iterate& rhs) {
     this->pdv += rhs.pdv;
@@ -126,6 +124,5 @@ inline Iterate operator/(const double& lhs, Iterate rhs) {
   rhs /= lhs;
   return rhs;
 }
-// TODO: Implement constructors.
 
 #endif /*COMMON_ITERATE_HEADER*/

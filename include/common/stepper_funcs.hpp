@@ -1,7 +1,7 @@
 #ifndef COMMON_STEPPER_FUNCS_HEADER
 #define COMMON_STEPPER_FUNCS_HEADER
+#include "common/problem_mats.hpp"
 #include "iterate.hpp"
-#include "problem_mats.hpp"
 
 void eval_newton_system(const Iterate& w, const ProblemMats& pmats,
                         PrimalDualVars& outpdv, double& outt);

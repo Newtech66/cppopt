@@ -9,6 +9,7 @@ namespace Sym {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   public:
+    virtual int degree() const = 0;
     virtual int num_variables() const = 0;
     virtual void set_point(const Vector& s, const Vector& z) = 0;
     virtual void hessian_G_product(Matrix& out) const = 0;

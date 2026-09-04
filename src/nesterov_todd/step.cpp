@@ -1,7 +1,7 @@
 #include "common/iterate.hpp"
+#include "common/problem_mats.hpp"
 #include "common/stepper_funcs.hpp"
 #include "nesterov_todd/product_cone.hpp"
-#include "problem_mats.hpp"
 
 namespace Sym {
   void precompute_auxmats(const ProblemMats& pmats, const ProductCone& pcone,

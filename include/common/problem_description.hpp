@@ -3,32 +3,27 @@
 
 #include "cone_specifications.hpp"
 #include <Eigen/Core>
-#include <Eigen/SparseCore>
 
 class ProblemDescription {
-  using SparseMatrix = Eigen::SparseMatrix<double>;
   using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
   using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
 private:
-  Vector c, b, h;
-  Matrix A, G;
-  SparseMatrix A_sparse, G_sparse;
+  int n_primal, n_lincon, n_conic;
   std::vector<std::pair<ConeTypes, int>> cones;
   std::vector<PSDData> psd;
 
 public:
-  // Dense methods
-  void set_A(const Matrix& A);
-  void set_G(const Matrix& G);
-  void set_c(const Vector& c);
-  void set_b(const Vector& b);
-  void set_h(const Vector& h);
-  // Sparse methods
-  void set_A(const SparseMatrix& A);
-  void set_G(const SparseMatrix& G);
+  Matrix A, G;
+  Vector c, b, h;
+  ProblemDescription(int n_primal, int n_lincon, int n_conic);
+  std::array<int, 3> dimensions() const {
+    return {n_primal, n_lincon, n_conic};
+  }
   // Cone methods
+  const std::vector<std::pair<ConeTypes, int>>& list_cones() const;
   void add_psd(int dim);
+  const PSDData& get_psd(int index) const;
 };
 
 #endif /*COMMON_PROBLEM_DESCRIPTION_HEADER*/

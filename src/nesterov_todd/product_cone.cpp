@@ -1,9 +1,29 @@
 #include "nesterov_todd/product_cone.hpp"
 #include "nesterov_todd/cone.hpp"
+#include "psd_cone.hpp"
 #include <algorithm>
 #include <numeric>
 
 namespace Sym {
+  ProductCone::ProductCone(const ProblemDescription& probdesc) {
+    degree_ = num_variables_ = 0;
+    for (auto [conetype, index] : probdesc.list_cones()) {
+      switch (conetype) {
+      case ConeTypes::PSD:
+        cones.emplace_back(num_variables_, new PSD(probdesc.get_psd(index)));
+        degree_ += cones.back()->degree();
+        num_variables_ += cones.back()->num_variables();
+        break;
+      }
+    }
+    auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
+    if (num_variables_ != n_conic) {
+      throw std::range_error(
+          "Number of conic variables does not match number of conic variables "
+          "derived from cone specifications!")
+    }
+  }
+
   void ProductCone::set_point(const Vector& s, const Vector& z) {
     std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
       auto [offset, cone] = item;

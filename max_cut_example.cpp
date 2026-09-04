@@ -10,7 +10,8 @@ C = [ 2 -1 -1  0  0]
     [ 0  0 -1 -1  2]
 */
 
-#include "cppopt.hpp"
+#include "common/problem_description.hpp"
+#include "common/solution.hpp"
 
 int main(){
     /*
@@ -23,13 +24,12 @@ int main(){
     ProblemDescription pd(n_primal, n_lincon, n_conic);
     /*
     Initial value of c, A, b, h is 0. Initial value of G is -Id.
-    All methods verify that the passed values match the expected dimensions.
     */
-    pd.set_c(/*c*/);
-    pd.set_A(/*A*/);
-    pd.set_b(/*b*/);
-    pd.set_G(/*G*/);
-    pd.set_h(/*h*/);
+    pd.c = /*c*/;
+    pd.A = /*A*/;
+    pd.b = /*b*/;
+    pd.G = /*G*/;
+    pd.h = /*h*/;
     /*
     There are likewise other methods to add other cones.
     There is internal validation to ensure that the sum of variables from all
