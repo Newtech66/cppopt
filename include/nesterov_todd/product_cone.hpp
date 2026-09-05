@@ -11,16 +11,10 @@ namespace Sym {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
-    int degree_, num_variables_;
     std::vector<std::pair<int, Cone*>> cones;
 
   public:
     ProductCone(const ProblemDescription& probdesc);
-
-    int degree() const { return degree_; }
-
-    int num_variables() const { return num_variables_; }
-
     void default_point(Eigen::Ref<Vector> s,
                        Eigen::Ref<Vector> z) const override;
     void set_point(const Eigen::Ref<const Vector>& s,

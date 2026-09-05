@@ -12,20 +12,13 @@ namespace Sym {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
-    PSDData data;
+    int matrix_size;
     Eigen::Tensor<double, 3> Gfrag;
     Matrix p, pi, R, Ri;
     Vector lam, lamih;
 
   public:
-    PSD(const PSDData& data);
-
-    int degree() const override { return data.matrix_size; }
-
-    int num_variables() const override {
-      return data.matrix_size * (data.matrix_size + 1) / 2;
-    }
-
+    PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G);
     void default_point(Eigen::Ref<Vector> s,
                        Eigen::Ref<Vector> z) const override;
     void set_point(const Eigen::Ref<const Vector>& s,

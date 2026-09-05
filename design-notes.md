@@ -22,3 +22,23 @@ provides basic checks for the matrices and stores the cone data. Later, inside
 the solve function, we split this apart into specific classes for the matrices
 and the cones. This means to me that I have to create new classes for cone
 specifications.
+
+Solution API has not been decided upon, sparse support is unknown (but I think
+adding sparse support for the A matrix should be simple. G is not so simple).
+Gfrag has not been figured out.
+
+I also want to add a Layer abstract class. This class represents a preprocessing
+step that takes a ProblemDescription as input and outputs another ProblemDescription.
+It has two methods, encode() and decode(), which convert to and from the modified
+problem. There can also be a LayerManager class that keeps track of multiple layers.
+Possibilities for layers include:
+- Rescaling problem variables
+- Modifying problem to avoid inverse Hessian-vector products
+- Facial reduction algorithms for SDPs
+
+I need to add logging.
+
+I am not using the alternate solution paths for the G = -Id and GtHG singular
+possibilities.
+
+There is no support for iterative refinement of Newton system residuals.

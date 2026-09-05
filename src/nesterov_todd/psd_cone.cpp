@@ -1,30 +1,33 @@
 #include "nesterov_todd/psd_cone.hpp"
-#include "conversions.hpp"
+#include "common/conversions.hpp"
 #include <Eigen/Cholesky>
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 
 namespace Sym {
-  PSD::PSD(const PSDData& data) : data(data) {
+  PSD::PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G)
+      : matrix_size(data.matrix_size) {
     // TODO: Handle Gfrag
-    p.resize(data.matrix_size, data.matrix_size);
+    Gfrag.resize(matrix_size, matrix_size, G.cols());
+    mat_to_tens(G, Gfrag);
+    p.resize(matrix_size, matrix_size);
     pi.resizeLike(p);
     R.resizeLike(p);
     Ri.resizeLike(p);
-    lam.resize(data.matrix_size);
+    lam.resize(matrix_size);
     lamih.resizeLike(lam);
   }
 
   void PSD::default_point(Eigen::Ref<Vector> s, Eigen::Ref<Vector> z) const {
-    mat_to_vec(Matrix::Identity(data.matrix_size, data.matrix_size), s);
-    mat_to_vec(Matrix::Identity(data.matrix_size, data.matrix_size), z);
+    mat_to_vec(Matrix::Identity(matrix_size, matrix_size), s);
+    mat_to_vec(Matrix::Identity(matrix_size, matrix_size), z);
   }
 
   void PSD::set_point(const Eigen::Ref<const Vector>& s,
                       const Eigen::Ref<const Vector>& z) {
-    Matrix S(data.matrix_size, data.matrix_size);
-    Matrix Z(data.matrix_size, data.matrix_size);
-    Matrix UZ(data.matrix_size, data.matrix_size);
+    Matrix S(matrix_size, matrix_size);
+    Matrix Z(matrix_size, matrix_size);
+    Matrix UZ(matrix_size, matrix_size);
     vec_to_mat(s, S);
     vec_to_mat(z, Z);
     // can we use LDLT here?
@@ -49,22 +52,17 @@ namespace Sym {
 
   void PSD::hessian_G_product(Eigen::Ref<Matrix> out) const {
     // pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
-    Eigen::Tensor<double, 3> Tout(data.matrix_size, data.matrix_size,
-                                  out.cols());
-    Eigen::TensorMap<const Eigen::Tensor<double, 2>> Tpi(
-        pi.data(), data.matrix_size, data.matrix_size);
-    Tout = Gfrag
-               .contract(Tpi,
-                         std::array<Eigen::IndexPair<int>, 1>{
-                             Eigen::IndexPair<int>(1, 0)})
-               .contract(Tpi, std::array<Eigen::IndexPair<int>, 1>{
-                                  Eigen::IndexPair<int>(0, 1)});
+    using namespace Eigen;
+    Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
+    TensorMap<const Tensor<double, 2>> Tpi(pi.data(), matrix_size, matrix_size);
+    Tout = Gfrag.contract(Tpi, array<IndexPair<int>, 1>{IndexPair<int>(1, 0)})
+               .contract(Tpi, array<IndexPair<int>, 1>{IndexPair<int>(0, 1)});
     tens_to_mat(Tout, out);
   }
 
   void PSD::hessian_vector_product(const Eigen::Ref<const Vector>& v,
                                    Eigen::Ref<Vector> out) const {
-    Matrix V(data.matrix_size, data.matrix_size);
+    Matrix V(matrix_size, matrix_size);
     vec_to_mat(v, V);
     V = -pi * V.selfadjointView<Eigen::Lower>() * pi;
     mat_to_vec(V, out);
@@ -74,9 +72,9 @@ namespace Sym {
 
   double PSD::max_step_size(const Eigen::Ref<const Vector>& ds,
                             const Eigen::Ref<const Vector>& dz) const {
-    Matrix dS(data.matrix_size, data.matrix_size);
-    Matrix dZ(data.matrix_size, data.matrix_size);
-    Matrix temp(data.matrix_size, data.matrix_size);
+    Matrix dS(matrix_size, matrix_size);
+    Matrix dZ(matrix_size, matrix_size);
+    Matrix temp(matrix_size, matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
     Eigen::SelfAdjointEigenSolver<Matrix> saes;
@@ -99,9 +97,9 @@ namespace Sym {
                              Eigen::Ref<Vector> out) const {
     out = (sig * mu) * p;
     out.noalias() -= R * lam.asDiagonal() * R.transpose();
-    Matrix dS(data.matrix_size, data.matrix_size);
-    Matrix dZ(data.matrix_size, data.matrix_size);
-    Matrix temp(data.matrix_size, data.matrix_size);
+    Matrix dS(matrix_size, matrix_size);
+    Matrix dZ(matrix_size, matrix_size);
+    Matrix temp(matrix_size, matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
     temp.noalias() = dS.selfadjointView<Eigen::Lower>() *

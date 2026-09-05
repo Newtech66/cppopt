@@ -8,9 +8,14 @@ namespace Sym {
     using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
+  protected:
+    int degree_, num_variables_;
+
   public:
-    virtual int degree() const = 0;
-    virtual int num_variables() const = 0;
+    int degree() const { return degree_; };
+
+    int num_variables() const { return num_variables_; };
+
     virtual void default_point(Eigen::Ref<Vector> s,
                                Eigen::Ref<Vector> z) const = 0;
     virtual void set_point(const Eigen::Ref<const Vector>& s,
