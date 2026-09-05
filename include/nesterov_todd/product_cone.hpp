@@ -1,5 +1,5 @@
-#ifndef PRODUCT_CONE_HEADER
-#define PRODUCT_CONE_HEADER
+#ifndef NESTEROV_TODD_PRODUCT_CONE_HEADER
+#define NESTEROV_TODD_PRODUCT_CONE_HEADER
 
 #include "common/problem_description.hpp"
 #include "cone.hpp"
@@ -39,4 +39,4 @@ namespace Sym {
   };
 } // namespace Sym
 
-#endif /*PRODUCT_CONE_HEADER*/
+#endif /*NESTEROV_TODD_PRODUCT_CONE_HEADER*/

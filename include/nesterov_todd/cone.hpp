@@ -1,5 +1,5 @@
-#ifndef NESTEROV_TODD_CONES_CONE_HEADER
-#define NESTEROV_TODD_CONES_CONE_HEADER
+#ifndef NESTEROV_TODD_CONE_HEADER
+#define NESTEROV_TODD_CONE_HEADER
 
 #include <Eigen/Core>
 
@@ -29,4 +29,4 @@ namespace Sym {
   };
 } // namespace Sym
 
-#endif /*NESTEROV_TODD_CONES_CONE_HEADER*/
+#endif /*NESTEROV_TODD_CONE_HEADER*/

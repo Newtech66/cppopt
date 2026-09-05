@@ -1,5 +1,5 @@
-#ifndef PSD_CONE_HEADER
-#define PSD_CONE_HEADER
+#ifndef NESTEROV_TODD_PSD_CONE_HEADER
+#define NESTEROV_TODD_PSD_CONE_HEADER
 
 #include "cone.hpp"
 #include "cone_specifications.hpp"
@@ -43,4 +43,4 @@ namespace Sym {
   };
 } // namespace Sym
 
-#endif /*PSD_CONE_HEADER*/
+#endif /*NESTEROV_TODD_PSD_CONE_HEADER*/

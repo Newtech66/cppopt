@@ -67,7 +67,7 @@ namespace Sym {
     ProblemMats pmats(probdesc);
     ProductCone pcone(probdesc);
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
-    AuxMats auxmats(n_conic);
+    AuxMats auxmats(n_primal, n_conic);
     init_iterate(w, pcone, n_primal, n_lincon);
     while (not should_terminate(w, pmats)) {
       step(w, pmats, pcone, auxmats);

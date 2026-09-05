@@ -1,5 +1,5 @@
-#ifndef PROBLEM_MATS_HEADER
-#define PROBLEM_MATS_HEADER
+#ifndef COMMON_PROBLEM_MATS_HEADER
+#define COMMON_PROBLEM_MATS_HEADER
 
 #include "problem_description.hpp"
 #include <Eigen/Cholesky>
@@ -19,11 +19,11 @@ struct AuxMats {
   Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> GtHGi;
   Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> AGtHGiAti;
 
-  AuxMats(int n_conic) {
-    HG.resize(n_conic, n_conic);
-    GtHG.resize(n_conic, n_conic);
+  AuxMats(int n_primal, int n_conic) {
+    HG.resize(n_conic, n_primal);
+    GtHG.resize(n_primal, n_primal);
     Hv.resize(n_conic);
   }
 };
 
-#endif /*PROBLEM_MATS_HEADER*/
+#endif /*COMMON_PROBLEM_MATS_HEADER*/

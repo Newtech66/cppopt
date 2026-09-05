@@ -5,6 +5,16 @@
 #include <Eigen/SVD>
 
 namespace Sym {
+  PSD::PSD(const PSDData& data) : data(data) {
+    // TODO: Handle Gfrag
+    p.resize(data.matrix_size, data.matrix_size);
+    pi.resizeLike(p);
+    R.resizeLike(p);
+    Ri.resizeLike(p);
+    lam.resize(data.matrix_size);
+    lamih.resizeLike(lam);
+  }
+
   void PSD::default_point(Eigen::Ref<Vector> s, Eigen::Ref<Vector> z) const {
     mat_to_vec(Matrix::Identity(data.matrix_size, data.matrix_size), s);
     mat_to_vec(Matrix::Identity(data.matrix_size, data.matrix_size), z);
@@ -66,19 +76,18 @@ namespace Sym {
                             const Eigen::Ref<const Vector>& dz) const {
     Matrix dS(data.matrix_size, data.matrix_size);
     Matrix dZ(data.matrix_size, data.matrix_size);
+    Matrix temp(data.matrix_size, data.matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
-    Matrix rho(data.matrix_size, data.matrix_size);
-    Matrix sig(data.matrix_size, data.matrix_size);
-    rho.noalias() = lamih.asDiagonal() * dS.selfadjointView<Eigen::Lower>() *
-                    lamih.asDiagonal();
-    sig.noalias() = lamih.asDiagonal() * dZ.selfadjointView<Eigen::Lower>() *
-                    lamih.asDiagonal();
     Eigen::SelfAdjointEigenSolver<Matrix> saes;
-    saes.compute(rho);
+    temp = lamih.asDiagonal() * dS.selfadjointView<Eigen::Lower>() *
+           lamih.asDiagonal();
+    saes.compute(temp);
     double y_rho =
         *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
-    saes.compute(sig);
+    temp = lamih.asDiagonal() * dZ.selfadjointView<Eigen::Lower>() *
+           lamih.asDiagonal();
+    saes.compute(temp);
     double y_sig =
         *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
     return 1 / std::max({0.0, -y_rho, -y_sig});
@@ -88,7 +97,6 @@ namespace Sym {
                              const Eigen::Ref<const Vector>& ds,
                              const Eigen::Ref<const Vector>& dz,
                              Eigen::Ref<Vector> out) const {
-    using Matrix = Matrix;
     out = (sig * mu) * p;
     out.noalias() -= R * lam.asDiagonal() * R.transpose();
     Matrix dS(data.matrix_size, data.matrix_size);
