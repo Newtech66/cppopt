@@ -3,10 +3,13 @@
 *.out
 *.app
 
-# Build directories
+# Build and install directories
 build/
 Build/
 build-*/
+install/
+Install/
+install-*/
 
 # CMake generated files
 CMakeFiles/

@@ -7,7 +7,7 @@
 
 namespace Sym {
   void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone,
-            AuxMats& auxmats);
+            AuxMats& auxmats, int n_primal, int n_lincon, int n_conic);
 }
 
 #endif /*NESTEROV_TODD_STEP_HEADER*/

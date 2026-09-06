@@ -10,9 +10,10 @@ C = [ 2 -1 -1  0  0]
     [ 0  0 -1 -1  2]
 */
 
-#include "common/problem_description.hpp"
-#include "common/solution.hpp"
-#include "nesterov_todd/solve.hpp"
+#include <common/problem_description.hpp>
+#include <common/solution.hpp>
+#include <nesterov_todd/solve.hpp>
+#include <iostream>
 
 int main(){
     /*
@@ -26,11 +27,11 @@ int main(){
     /*
     Initial value of c, A, b, h is 0. Initial value of G is -Id.
     */
-    pd.c(0, {0, 1, 2, 3, 4}) << 2, -2, -2, 0, 0;
-    pd.c(1, {1, 2, 3, 4}) << 3, -2, -2, 0;
-    pd.c(2, {2, 3, 4}) << 3, 0, -2;
-    pd.c(3, {3, 4}) << 2, -2;
-    pd.c(4, {4}) << 2;
+    pd.c({0, 1, 2, 3, 4}) << 2, -2, -2, 0, 0;
+    pd.c({5, 6, 7, 8}) << 3, -2, -2, 0;
+    pd.c({9, 10, 11}) << 3, 0, -2;
+    pd.c({12, 13}) << 2, -2;
+    pd.c({14}) << 2;
     pd.A(0, 0) = pd.A(1, 5) = pd.A(2, 9) = pd.A(3, 12) = pd.A(4, 14) = 1;
     pd.b.setOnes();
     /*
@@ -47,5 +48,11 @@ int main(){
     The solve() function returns a Solution class that holds data about the
     final result. It should only have getter methods and no setters.
     */
+    std::cout << "c:\n";
+    std::cout << pd.c << "\n";
+    std::cout << "b:\n";
+    std::cout << pd.b << "\n";
+    std::cout << "A:\n";
+    std::cout << pd.A << "\n";
     Solution sol = Sym::solve(pd);
 }

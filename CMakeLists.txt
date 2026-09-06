@@ -18,3 +18,9 @@ target_link_libraries(cppopt_nesterov_todd
 
 add_subdirectory(include)
 add_subdirectory(src)
+
+install(
+  TARGETS cppopt_common cppopt_nesterov_todd
+  FILE_SET common_headers_pub
+  FILE_SET nesterov_todd_headers_int
+)

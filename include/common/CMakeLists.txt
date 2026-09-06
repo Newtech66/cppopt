@@ -4,7 +4,6 @@ target_sources(cppopt_common
   TYPE HEADERS
   BASE_DIRS ../
   FILES
-    problem_mats.hpp
     stepper_funcs.hpp
 
   PUBLIC
@@ -15,5 +14,7 @@ target_sources(cppopt_common
     cone_specifications.hpp
     conversions.hpp
     iterate.hpp
+    solution.hpp
     problem_description.hpp
+    problem_mats.hpp
 )

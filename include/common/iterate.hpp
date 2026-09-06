@@ -6,6 +6,12 @@
 struct PrimalDualVars {
   Eigen::Vector<double, Eigen::Dynamic> x, y, z;
 
+  PrimalDualVars(int n_primal, int n_lincon, int n_conic) {
+    x.resize(n_primal);
+    y.resize(n_lincon);
+    z.resize(n_conic);
+  }
+
   PrimalDualVars& operator+=(const PrimalDualVars& rhs) {
     this->x += rhs.x;
     this->y += rhs.y;
@@ -69,6 +75,11 @@ struct Iterate {
   PrimalDualVars pdv;
   Eigen::Vector<double, Eigen::Dynamic> s;
   double t, k;
+
+  Iterate(int n_primal, int n_lincon, int n_conic)
+      : pdv(PrimalDualVars(n_primal, n_lincon, n_conic)) {
+    s.resize(n_conic);
+  }
 
   Iterate& operator+=(const Iterate& rhs) {
     this->pdv += rhs.pdv;

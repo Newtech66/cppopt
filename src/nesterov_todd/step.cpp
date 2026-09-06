@@ -15,9 +15,10 @@ namespace Sym {
   }
 
   void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone,
-            AuxMats& auxmats) {
-    Iterate r, dw;
-    PrimalDualVars b1, b2;
+            AuxMats& auxmats, int n_primal, int n_lincon, int n_conic) {
+    Iterate r(n_primal, n_lincon, n_conic), dw(n_primal, n_lincon, n_conic);
+    PrimalDualVars b1(n_primal, n_lincon, n_conic),
+        b2(n_primal, n_lincon, n_conic);
     pcone.set_point(w.s, w.pdv.z);
     precompute_auxmats(pmats, pcone, auxmats);
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
