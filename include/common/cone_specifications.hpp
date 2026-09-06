@@ -6,6 +6,8 @@ enum class ConeTypes { PSD };
 struct PSDData {
   int matrix_size;
 
+  PSDData(int dim) : matrix_size(dim) {};
+
   int degree() const { return matrix_size; }
 
   int num_variables() const { return matrix_size * (matrix_size + 1) / 2; }

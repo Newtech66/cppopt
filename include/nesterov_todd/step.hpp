@@ -3,7 +3,7 @@
 
 #include "common/iterate.hpp"
 #include "common/problem_mats.hpp"
-#include "nesterov_todd/product_cone.hpp"
+#include "product_cone.hpp"
 
 namespace Sym {
   void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone,

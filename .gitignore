@@ -16,6 +16,9 @@ Makefile
 install_manifest.txt
 compile_commands.json
 
+# CMake user presets
+CMakeUserPresets.json
+
 # VSCode files
 .vscode/
 

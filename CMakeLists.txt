@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.28)
+project(CppOpt)
+
+find_package (Eigen3 REQUIRED NO_MODULE)
+
+add_library(cppopt_common)
+target_compile_features(cppopt_common PUBLIC cxx_std_17)
+target_link_libraries(cppopt_common PUBLIC Eigen3::Eigen)
+
+add_library(cppopt_nesterov_todd)
+target_compile_features(cppopt_nesterov_todd PUBLIC cxx_std_17)
+target_link_libraries(cppopt_nesterov_todd
+  PUBLIC
+    Eigen3::Eigen
+  PRIVATE
+    cppopt_common
+)
+
+add_subdirectory(include)
+add_subdirectory(src)

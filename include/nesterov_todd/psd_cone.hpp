@@ -1,8 +1,8 @@
 #ifndef NESTEROV_TODD_PSD_CONE_HEADER
 #define NESTEROV_TODD_PSD_CONE_HEADER
 
+#include "common/cone_specifications.hpp"
 #include "cone.hpp"
-#include "cone_specifications.hpp"
 #include <Eigen/Core>
 #include <unsupported/Eigen/Tensor>
 

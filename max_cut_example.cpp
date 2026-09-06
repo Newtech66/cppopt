@@ -26,9 +26,13 @@ int main(){
     /*
     Initial value of c, A, b, h is 0. Initial value of G is -Id.
     */
-    pd.c = /*c*/;
-    pd.A = /*A*/;
-    pd.b = /*b*/;
+    pd.c(0, {0, 1, 2, 3, 4}) << 2, -2, -2, 0, 0;
+    pd.c(1, {1, 2, 3, 4}) << 3, -2, -2, 0;
+    pd.c(2, {2, 3, 4}) << 3, 0, -2;
+    pd.c(3, {3, 4}) << 2, -2;
+    pd.c(4, {4}) << 2;
+    pd.A(0, 0) = pd.A(1, 5) = pd.A(2, 9) = pd.A(3, 12) = pd.A(4, 14) = 1;
+    pd.b.setOnes();
     /*
     There are likewise other methods to add other cones.
     There is internal validation to ensure that the sum of variables from all

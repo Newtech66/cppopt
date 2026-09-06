@@ -1,4 +1,4 @@
-#include "problem_description.hpp"
+#include "common/problem_description.hpp"
 
 ProblemDescription::ProblemDescription(int n_primal, int n_lincon, int n_conic)
     : n_primal(n_primal), n_lincon(n_lincon), n_conic(n_conic) {

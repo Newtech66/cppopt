@@ -1,4 +1,4 @@
-#include "conversions.hpp"
+#include "common/conversions.hpp"
 
 using namespace Eigen;
 
@@ -50,10 +50,17 @@ template <typename Derived> struct MatToTensGen {
   }
 };
 
-void mat_to_tens(const Eigen::Ref<const Eigen::Matrix<double, Eigen::Dynamic,
-                                                      Eigen::Dynamic>>& M,
-                 Eigen::TensorRef<Eigen::Tensor<double, 3>> out) {
+void mat_to_tens(Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic> M,
+                 Eigen::Tensor<double, 3>& out) {
   int N1 = out.dimension(0); // matrix size
   int N2 = out.dimension(2); // batches
+  TensorMap<Tensor<double, 2>> TM(M.data(), N1 * (N1 + 1) / 2, N2);
   out = out.generate(MatToTensGen(M, N1));
+  for (int i = 0; i < N1; i++) {
+    array<Index, 2> off1{i, 0};
+    array<Index, 2> off2{N1 * i - i * (i - 1) / 2, 0};
+    array<Index, 2> sz{N1 - i, N2};
+    out.chip(i, 0).slice(off1, sz) = out.chip(i, 1).slice(off1, sz) =
+        TM.slice(off2, sz);
+  }
 }

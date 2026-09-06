@@ -69,7 +69,9 @@ namespace Sym {
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
     AuxMats auxmats(n_primal, n_conic);
     init_iterate(w, pcone, n_primal, n_lincon);
-    while (not should_terminate(w, pmats)) {
+    const int max_steps = 100;
+    int steps = 0;
+    while (steps < max_steps and not should_terminate(w, pmats)) {
       step(w, pmats, pcone, auxmats);
     }
     return Solution(w);

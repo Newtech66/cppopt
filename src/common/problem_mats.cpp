@@ -1,4 +1,4 @@
-#include "problem_mats.hpp"
+#include "common/problem_mats.hpp"
 
 ProblemMats::ProblemMats(const ProblemDescription& probdesc) {
   auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
