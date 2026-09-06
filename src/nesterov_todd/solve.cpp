@@ -3,7 +3,6 @@
 #include "common/problem_mats.hpp"
 #include "nesterov_todd/product_cone.hpp"
 #include "nesterov_todd/step.hpp"
-#include <iostream>
 
 using namespace Eigen;
 
@@ -63,22 +62,17 @@ namespace Sym {
 
   Solution solve(ProblemDescription& probdesc) {
     // Need to split ProblemDescription into ProblemMats and ProductCone.
-    std::cout << "OK1!" << std::endl;
     ProblemMats pmats(probdesc);
-    std::cout << "OK2!" << std::endl;
     ProductCone pcone(probdesc);
-    std::cout << "OK3!" << std::endl;
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
     AuxMats auxmats(n_primal, n_conic);
-    std::cout << "OK4!" << std::endl;
     Iterate w(n_primal, n_lincon, n_conic);
     init_iterate(w, pcone, n_primal, n_lincon);
-    std::cout << "OK5!" << std::endl;
     const int max_steps = 100;
     int steps = 0;
-    std::cout << "OK6!" << std::endl;
     while (steps < max_steps and not should_terminate(w, pmats)) {
       step(w, pmats, pcone, auxmats, n_primal, n_lincon, n_conic);
+      steps++;
     }
     return Solution(w);
   }

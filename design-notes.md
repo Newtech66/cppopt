@@ -42,3 +42,10 @@ I am not using the alternate solution paths for the G = -Id and GtHG singular
 possibilities.
 
 There is no support for iterative refinement of Newton system residuals.
+
+The vectorization goes like, first 1 in 1st row, first 2 in 2nd row, and so on.
+This means the lower part of the matrix is always written to. All the vectorization
+methods should write fully for the time being. Maybe vec_to_mat could be made to
+write to only the lower half.
+
+For cache locality: note that the default storage order in Eigen is column-major.

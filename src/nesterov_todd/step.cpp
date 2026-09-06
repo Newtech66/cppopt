@@ -26,7 +26,7 @@ namespace Sym {
     r.pdv.x = pmats.c;
     r.pdv.y = pmats.b;
     r.pdv.z = pmats.h;
-    r.s.Zero(r.pdv.z.size());
+    r.s.setZero();
     pcone.hessian_vector_product(r.pdv.z, auxmats.Hv);
     solve_3_by_3(pmats, auxmats, r, b2);
     // First we compute the prediction direction.

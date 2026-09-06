@@ -7,6 +7,8 @@
 namespace Sym {
   PSD::PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G)
       : matrix_size(data.matrix_size) {
+    degree_ = data.degree();
+    num_variables_ = data.num_variables();
     // TODO: Handle Gfrag
     Gfrag.resize(matrix_size, matrix_size, G.cols());
     mat_to_tens(G, Gfrag);
@@ -55,8 +57,13 @@ namespace Sym {
     using namespace Eigen;
     Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
     TensorMap<const Tensor<double, 2>> Tpi(pi.data(), matrix_size, matrix_size);
-    Tout = Gfrag.contract(Tpi, array<IndexPair<int>, 1>{IndexPair<int>(1, 0)})
-               .contract(Tpi, array<IndexPair<int>, 1>{IndexPair<int>(0, 1)});
+    constexpr array<IndexPair<int>, 1> prod_dims1{IndexPair<int>(1, 0)};
+    constexpr array<IndexPair<int>, 1> prod_dims2{IndexPair<int>(0, 1)};
+    Tout = Tpi.contract(Tpi.contract(Gfrag, prod_dims1), prod_dims2);
+    // The calculation went like p_67 (pi_12 G_345) with contractions between
+    // (2, 3) and (4, 6) resulting in Tout_715, i.e. the result is transposed.
+    // Therefore a shuffle is necessary.
+    Tout = Tout.shuffle(array<Index, 3>{1, 0, 2});
     tens_to_mat(Tout, out);
   }
 
@@ -95,8 +102,6 @@ namespace Sym {
                              const Eigen::Ref<const Vector>& ds,
                              const Eigen::Ref<const Vector>& dz,
                              Eigen::Ref<Vector> out) const {
-    out = (sig * mu) * p;
-    out.noalias() -= R * lam.asDiagonal() * R.transpose();
     Matrix dS(matrix_size, matrix_size);
     Matrix dZ(matrix_size, matrix_size);
     Matrix temp(matrix_size, matrix_size);
@@ -104,6 +109,8 @@ namespace Sym {
     vec_to_mat(dz, dZ);
     temp.noalias() = dS.selfadjointView<Eigen::Lower>() *
                      (dZ.selfadjointView<Eigen::Lower>() * p);
-    out -= (temp + temp.transpose()) / 2;
+    mat_to_vec((sig * mu) * p - R * lam.asDiagonal() * R.transpose() -
+                   (temp + temp.transpose()) / 2,
+               out);
   }
 } // namespace Sym
