@@ -34,9 +34,9 @@ struct PrimalDualVars {
   }
 
   PrimalDualVars& operator/=(const double& rhs) {
-    this->x *= rhs;
-    this->y *= rhs;
-    this->z *= rhs;
+    this->x /= rhs;
+    this->y /= rhs;
+    this->z /= rhs;
     return *this;
   }
 };

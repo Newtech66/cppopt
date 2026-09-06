@@ -40,11 +40,11 @@ namespace Sym {
     // Then compute the combined direction.
     double alpha = pcone.max_step_size(dw.s, dw.pdv.z);
     double sig = (1 - alpha) * (1 - alpha) * (1 - alpha);
-    r.pdv *= sig - 1;
-    r.t *= sig - 1;
+    r.pdv *= 1 - sig;
+    r.t *= 1 - sig;
     pcone.compute_residual(sig, mu, dw.s, dw.pdv.z, r.s);
     r.k += -dw.t * dw.k + sig * mu;
-    auxmats.Hv *= sig - 1;
+    auxmats.Hv *= 1 - sig;
     solve_3_by_3(pmats, auxmats, r, b1);
     solve_6_by_6(pmats, r, w, b1, b2, dw);
     // Then we update the point. Instead of adding to the iterate, we could call

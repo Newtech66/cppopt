@@ -53,7 +53,7 @@ namespace Sym {
   }
 
   void PSD::hessian_G_product(Eigen::Ref<Matrix> out) const {
-    // pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
+    // -pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
     using namespace Eigen;
     Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
     TensorMap<const Tensor<double, 2>> Tpi(pi.data(), matrix_size, matrix_size);
@@ -71,7 +71,7 @@ namespace Sym {
                                    Eigen::Ref<Vector> out) const {
     Matrix V(matrix_size, matrix_size);
     vec_to_mat(v, V);
-    V = -pi * V.selfadjointView<Eigen::Lower>() * pi;
+    V = pi * V.selfadjointView<Eigen::Lower>() * pi;
     mat_to_vec(V, out);
   }
 

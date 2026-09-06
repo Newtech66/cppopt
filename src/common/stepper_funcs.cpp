@@ -28,7 +28,7 @@ void solve_3_by_3(const ProblemMats& pmats, const AuxMats& auxmats,
                   const Iterate& r, PrimalDualVars& out) {
   out.y.noalias() =
       r.pdv.x - auxmats.HG.transpose() * r.pdv.z - pmats.G.transpose() * r.s;
-  out.x.noalias() = out.y;
+  out.x = out.y;
   auxmats.GtHGi.solveInPlace(out.y);
   out.y = r.pdv.y + pmats.A * out.y;
   auxmats.AGtHGiAti.solveInPlace(out.y);

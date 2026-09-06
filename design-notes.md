@@ -43,9 +43,9 @@ possibilities.
 
 There is no support for iterative refinement of Newton system residuals.
 
-The vectorization goes like, first 1 in 1st row, first 2 in 2nd row, and so on.
+The vectorization goes like, (1,1)->(2,1)->...->(N,1)->(2,2)->...
 This means the lower part of the matrix is always written to. All the vectorization
-methods should write fully for the time being. Maybe vec_to_mat could be made to
-write to only the lower half.
+methods should write fully for the time being. vec_to_mat only writes to the lower
+half of a matrix.
 
 For cache locality: note that the default storage order in Eigen is column-major.

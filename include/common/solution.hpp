@@ -11,9 +11,7 @@ class Solution {
 public:
   Solution(const Iterate& w) : w(w) {};
 
-  Eigen::Vector<double, Eigen::Dynamic> primal_variables() { return w.pdv.x; };
-
-  Eigen::Vector<double, Eigen::Dynamic> conic_variables() { return w.s; };
+  Eigen::Vector<double, Eigen::Dynamic> primal_variables() { return w.pdv.x / w.t; };
 };
 
 #endif /*COMMON_SOLUTION_HEADER*/
