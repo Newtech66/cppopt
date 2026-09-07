@@ -14,7 +14,7 @@ namespace Sym {
   private:
     int matrix_size;
     Eigen::Tensor<double, 3> Gfrag;
-    Matrix p, pi, R, Ri;
+    Matrix p, pi, R, Ri, gam;
     Vector lam, lamih;
 
   public:

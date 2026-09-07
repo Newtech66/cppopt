@@ -2,7 +2,6 @@
 #define COMMON_SOLUTION_HEADER
 
 #include "iterate.hpp"
-#include "problem_mats.hpp"
 #include <Eigen/Core>
 
 class Solution {
@@ -11,7 +10,9 @@ class Solution {
 public:
   Solution(const Iterate& w) : w(w) {};
 
-  Eigen::Vector<double, Eigen::Dynamic> primal_variables() { return w.pdv.x / w.t; };
+  Eigen::Vector<double, Eigen::Dynamic> primal_variables() {
+    return w.pdv.x / w.t;
+  };
 };
 
 #endif /*COMMON_SOLUTION_HEADER*/

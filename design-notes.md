@@ -49,3 +49,9 @@ methods should write fully for the time being. vec_to_mat only writes to the low
 half of a matrix.
 
 For cache locality: note that the default storage order in Eigen is column-major.
+
+Setting up .clang-tidy would be nice.
+
+Right now the project builds but the max_cut example does not give the right answer.
+
+Maybe make a working space struct to avoid reallocations.

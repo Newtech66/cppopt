@@ -3,6 +3,7 @@
 #include "common/problem_mats.hpp"
 #include "nesterov_todd/product_cone.hpp"
 #include "nesterov_todd/step.hpp"
+#include <iostream>
 
 using namespace Eigen;
 
@@ -74,6 +75,7 @@ namespace Sym {
       step(w, pmats, pcone, auxmats, n_primal, n_lincon, n_conic);
       steps++;
     }
+    std::cout << "Took " << steps << " steps\n";
     return Solution(w);
   }
 } // namespace Sym

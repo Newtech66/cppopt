@@ -1,5 +1,6 @@
 #ifndef COMMON_STEPPER_FUNCS_HEADER
 #define COMMON_STEPPER_FUNCS_HEADER
+
 #include "iterate.hpp"
 #include "problem_mats.hpp"
 

@@ -1,6 +1,7 @@
 #include "nesterov_todd/psd_cone.hpp"
 #include "common/conversions.hpp"
 #include <Eigen/Cholesky>
+#include <Eigen/Core>
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 
@@ -16,6 +17,7 @@ namespace Sym {
     pi.resizeLike(p);
     R.resizeLike(p);
     Ri.resizeLike(p);
+    gam.resizeLike(p);
     lam.resize(matrix_size);
     lamih.resizeLike(lam);
   }
@@ -32,24 +34,29 @@ namespace Sym {
     Matrix UZ(matrix_size, matrix_size);
     vec_to_mat(s, S);
     vec_to_mat(z, Z);
-    // can we use LDLT here?
+    // TODO: can we use LDLT here?
     Eigen::LLT<Matrix> cholS, cholZ;
     cholS.compute(S);
     cholZ.compute(Z);
-    UZ = cholZ.matrixU();
     Eigen::BDCSVD<Matrix, Eigen::ComputeThinV> svd;
+    UZ = cholZ.matrixU();
     UZ = UZ * cholS.matrixL();
     svd.compute(UZ);
     lam = svd.singularValues();
     lamih = lam.cwiseInverse().cwiseSqrt();
     R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
-    Ri.noalias() = lam.cwiseSqrt().asDiagonal() * svd.matrixV().adjoint();
     // the solve can be avoided using lamih.asDiagonal() *
     // svd.matrixU().adjoint() * UZ but this requires computing the U matrix in
     // the SVD
+    Ri.noalias() = lam.cwiseSqrt().asDiagonal() * svd.matrixV().adjoint();
     cholS.matrixL().solveInPlace<Eigen::OnTheRight>(Ri);
-    p.noalias() = R * R.transpose();
-    pi.noalias() = Ri.transpose() * Ri;
+    p.noalias() = R * R.adjoint();
+    pi.noalias() = Ri.adjoint() * Ri;
+    for (int j = 0; j < matrix_size; j++) {
+      for (int i = 0; i < matrix_size; i++) {
+        gam(i, j) = 2 / (lam(i) + lam(j));
+      }
+    }
   }
 
   void PSD::hessian_G_product(Eigen::Ref<Matrix> out) const {
@@ -57,13 +64,14 @@ namespace Sym {
     using namespace Eigen;
     Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
     TensorMap<const Tensor<double, 2>> Tpi(pi.data(), matrix_size, matrix_size);
-    constexpr array<IndexPair<int>, 1> prod_dims1{IndexPair<int>(1, 0)};
-    constexpr array<IndexPair<int>, 1> prod_dims2{IndexPair<int>(0, 1)};
-    Tout = Tpi.contract(Tpi.contract(Gfrag, prod_dims1), prod_dims2);
+    constexpr array<IndexPair<int>, 1> prod_dims{IndexPair<int>(1, 0)};
     // The calculation went like p_67 (pi_12 G_345) with contractions between
     // (2, 3) and (4, 6) resulting in Tout_715, i.e. the result is transposed.
-    // Therefore a shuffle is necessary.
-    Tout = Tout.shuffle(array<Index, 3>{1, 0, 2});
+    // Therefore a shuffle is necessary. TODO: Maybe not.
+    // TODO: investigate correctness for complex cases later.
+    Tout = Tpi.contract(Gfrag, prod_dims)
+               .contract(Tpi, prod_dims)
+               .shuffle(array<Index, 3>{0, 2, 1});
     tens_to_mat(Tout, out);
   }
 
@@ -107,10 +115,31 @@ namespace Sym {
     Matrix temp(matrix_size, matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
-    temp.noalias() = dS.selfadjointView<Eigen::Lower>() *
-                     (dZ.selfadjointView<Eigen::Lower>() * p);
-    mat_to_vec((sig * mu) * p - R * lam.asDiagonal() * R.transpose() -
-                   (temp + temp.transpose()) / 2,
+    temp.noalias() = (Ri * dS.selfadjointView<Eigen::Lower>()) *
+                     (dZ.selfadjointView<Eigen::Lower>() * R);
+    temp = Ri.adjoint() * temp.cwiseProduct(gam) * Ri;
+    mat_to_vec(-Ri.adjoint() *
+                       (lam - sig * mu * lam.cwiseInverse()).asDiagonal() * Ri -
+                   (temp + temp.adjoint()) / 2.0,
                out);
   }
 } // namespace Sym
+
+/*
+W^-1 L diam ((W^-T s) circ (W z))
+W^-1 L diam ((R^-1 s R^-T) circ (R^T z R))
+Let U = (R^-1 s R^-T) and V = R^T z R
+W^-1 L diam((UV + (UV).H) / 2)
+UV = R^-1 sz R
+L diam UV = Q
+Ri.H [(Q + Q.H) / 2] Ri
+Ri.H Q Ri + Ri.H Q.H Ri
+          = (Ri.H Q Ri).H
+Ri.H Q Ri = P
+(P + P.H) / 2
+
+r = c (a dot b)
+r_ij = c_ik a_kj b_kj
+r = ((ca) dot b)
+r_ij = c_ik a_kj b_ij
+*/

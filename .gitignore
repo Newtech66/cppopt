@@ -11,6 +11,9 @@ install/
 Install/
 install-*/
 
+# Cache directory
+.cache/
+
 # CMake generated files
 CMakeFiles/
 CMakeCache.txt
