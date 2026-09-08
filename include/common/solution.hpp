@@ -11,7 +11,7 @@ public:
   Solution(const Iterate& w) : w(w) {};
 
   Eigen::Vector<double, Eigen::Dynamic> primal_variables() {
-    return w.pdv.x / w.t;
+    return w.x() / w.t;
   };
 };
 

@@ -5,6 +5,8 @@ target_sources(cppopt_common
   BASE_DIRS ../
   FILES
     stepper_funcs.hpp
+    primal_dual_vars.hpp
+    problem_mats.hpp
 
   PUBLIC
   FILE_SET common_headers_pub
@@ -14,7 +16,6 @@ target_sources(cppopt_common
     cone_specifications.hpp
     conversions.hpp
     iterate.hpp
-    solution.hpp
     problem_description.hpp
-    problem_mats.hpp
+    solution.hpp
 )

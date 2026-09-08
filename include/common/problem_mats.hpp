@@ -15,11 +15,6 @@ struct AuxMats {
   Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic> HG;
   Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic> GtHG;
   Eigen::Vector<double, Eigen::Dynamic> Hv;
-  // by default, LDLT only reads the lower triangle of a matrix
-  // Perhaps these should not belong here. These classes can be created
-  // inside the stepper with little overhead.
-  Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> GtHGi;
-  Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> AGtHGiAti;
 
   AuxMats(int n_primal, int n_conic) {
     HG.resize(n_conic, n_primal);

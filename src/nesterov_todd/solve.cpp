@@ -10,13 +10,13 @@ using namespace Eigen;
 namespace Sym {
   bool should_terminate(const Iterate& w, const ProblemMats& pmats) {
     const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-8, eps_ip = 1e-8;
-    double q1 = w.s.dot(w.pdv.z) / w.t;
-    double q2 = pmats.c.dot(w.pdv.x);
-    double q3 = pmats.b.dot(w.pdv.y) + pmats.h.dot(w.pdv.z);
+    double q1 = w.s().dot(w.z()) / w.t;
+    double q2 = pmats.c.dot(w.x());
+    double q3 = pmats.b.dot(w.y()) + pmats.h.dot(w.z());
     Eigen::Vector<double, Eigen::Dynamic> q4 =
-        pmats.A.transpose() * w.pdv.y + pmats.G.transpose() * w.pdv.z;
-    Eigen::Vector<double, Eigen::Dynamic> q5 = pmats.A * w.pdv.x;
-    Eigen::Vector<double, Eigen::Dynamic> q6 = pmats.G * w.pdv.x + w.s;
+        pmats.A.transpose() * w.y() + pmats.G.transpose() * w.z();
+    Eigen::Vector<double, Eigen::Dynamic> q5 = pmats.A * w.x();
+    Eigen::Vector<double, Eigen::Dynamic> q6 = pmats.G * w.x() + w.s();
     double q4n = q4.lpNorm<Eigen::Infinity>();
     double q5n = q5.lpNorm<Eigen::Infinity>();
     double q6n = q6.lpNorm<Eigen::Infinity>();
@@ -42,12 +42,12 @@ namespace Sym {
       return true;
     }
     // Check for ill-posed
-    if (std::max({w.pdv.x.cwiseAbs().maxCoeff(), w.pdv.y.cwiseAbs().maxCoeff(),
-                  w.pdv.z.cwiseAbs().maxCoeff()}) > 0 and
+    if (std::max({w.x().cwiseAbs().maxCoeff(), w.y().cwiseAbs().maxCoeff(),
+                  w.z().cwiseAbs().maxCoeff()}) > 0 and
         std::max({q4n, q5n, q6n}) <=
-            eps_ip * std::max({w.pdv.x.lpNorm<Eigen::Infinity>(),
-                               w.pdv.y.lpNorm<Eigen::Infinity>(),
-                               w.pdv.z.lpNorm<Eigen::Infinity>()})) {
+            eps_ip * std::max({w.x().lpNorm<Eigen::Infinity>(),
+                               w.y().lpNorm<Eigen::Infinity>(),
+                               w.z().lpNorm<Eigen::Infinity>()})) {
       return true;
     }
     return false;
@@ -56,9 +56,9 @@ namespace Sym {
   void init_iterate(Iterate& w, const ProductCone& pcone, int n_primal,
                     int n_lincon) {
     w.t = w.k = 1;
-    w.pdv.x.setZero();
-    w.pdv.y.setZero();
-    pcone.default_point(w.s, w.pdv.z);
+    w.x().setZero();
+    w.y().setZero();
+    pcone.default_point(w.s(), w.z());
   }
 
   Solution solve(ProblemDescription& probdesc) {
