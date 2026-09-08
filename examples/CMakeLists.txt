@@ -3,17 +3,22 @@ project(CppOptExamples)
 
 find_package(Eigen3 REQUIRED NO_MODULE)
 
-add_executable(max_cut)
-target_compile_features(max_cut PRIVATE cxx_std_17)
-target_include_directories(max_cut PRIVATE "../install/include")
-target_link_directories(max_cut PRIVATE "../install/lib")
-target_link_libraries(max_cut
-  PRIVATE
-    Eigen3::Eigen
-    cppopt_nesterov_todd
-    cppopt_common
-)
-target_sources(max_cut
-  PRIVATE
-    max_cut.cpp
-)
+function(add_test arg1)
+  add_executable(${arg1})
+  target_compile_features(${arg1} PRIVATE cxx_std_17)
+  target_include_directories(${arg1} PRIVATE "../install/include")
+  target_link_directories(${arg1} PRIVATE "../install/lib")
+  target_link_libraries(${arg1}
+    PRIVATE
+      Eigen3::Eigen
+      cppopt_nesterov_todd
+      cppopt_common
+  )
+  target_sources(${arg1}
+    PRIVATE
+      ${arg1}.cpp
+  )
+endfunction()
+
+add_test(max_cut)
+add_test(max_cut_2)
