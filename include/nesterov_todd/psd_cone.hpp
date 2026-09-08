@@ -14,7 +14,7 @@ namespace Sym {
   private:
     int matrix_size;
     Eigen::Tensor<double, 3> Gfrag;
-    Matrix p, pi, R, Ri, gam;
+    Matrix p, pi, R, Ri, gam, Id;
     Vector lam, lamih;
 
   public:
@@ -30,6 +30,8 @@ namespace Sym {
     double max_step_size(const Eigen::Ref<const Vector>& ds,
                          const Eigen::Ref<const Vector>& dz) const override;
     void compute_residual(double sig, double mu,
+                          const Eigen::Ref<const Vector>& s,
+                          const Eigen::Ref<const Vector>& z,
                           const Eigen::Ref<const Vector>& ds,
                           const Eigen::Ref<const Vector>& dz,
                           Eigen::Ref<Vector> out) const override;

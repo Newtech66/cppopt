@@ -1,5 +1,3 @@
-#include "common/iterate.hpp"
-#include "common/problem_mats.hpp"
 #include "common/stepper_funcs.hpp"
 #include "nesterov_todd/product_cone.hpp"
 
@@ -48,7 +46,7 @@ namespace Sym {
     r.y() *= 1 - sig;
     r.z() *= 1 - sig;
     r.t *= 1 - sig;
-    pcone.compute_residual(sig, mu, dw.s(), dw.z(), r.s());
+    pcone.compute_residual(sig, mu, w.s(), w.z(), dw.s(), dw.z(), r.s());
     r.k += -dw.t * dw.k + sig * mu;
     auxmats.Hv *= 1 - sig;
     solve_3_by_3(pmats, auxmats, r, b1, GtHGi, AGtHGiAti);
@@ -56,6 +54,6 @@ namespace Sym {
     // Then we update the point. Instead of adding to the iterate, we could call
     // an update_point method to implement the specialized update formulae.
     alpha = pcone.max_step_size(dw.s(), dw.z());
-    w += 0.99 * alpha * dw;
+    w += 0.5 * alpha * dw;
   }
 } // namespace Sym

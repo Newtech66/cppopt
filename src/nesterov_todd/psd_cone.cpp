@@ -20,11 +20,12 @@ namespace Sym {
     gam.resizeLike(p);
     lam.resize(matrix_size);
     lamih.resizeLike(lam);
+    Id.setIdentity(matrix_size, matrix_size);
   }
 
   void PSD::default_point(Eigen::Ref<Vector> s, Eigen::Ref<Vector> z) const {
-    mat_to_vec(Matrix::Identity(matrix_size, matrix_size), s);
-    mat_to_vec(Matrix::Identity(matrix_size, matrix_size), z);
+    mat_to_vec(Id, s);
+    mat_to_vec(Id, z);
   }
 
   void PSD::set_point(const Eigen::Ref<const Vector>& s,
@@ -38,7 +39,7 @@ namespace Sym {
     Eigen::LLT<Matrix> cholS, cholZ;
     cholS.compute(S);
     cholZ.compute(Z);
-    Eigen::BDCSVD<Matrix, Eigen::ComputeThinV> svd;
+    Eigen::BDCSVD<Matrix, Eigen::ComputeThinV | Eigen::ComputeThinU> svd;
     UZ = cholZ.matrixU();
     UZ = UZ * cholS.matrixL();
     svd.compute(UZ);
@@ -46,10 +47,10 @@ namespace Sym {
     lamih = lam.cwiseInverse().cwiseSqrt();
     R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
     // the solve can be avoided using lamih.asDiagonal() *
-    // svd.matrixU().adjoint() * UZ but this requires computing the U matrix in
-    // the SVD
-    Ri.noalias() = lam.cwiseSqrt().asDiagonal() * svd.matrixV().adjoint();
-    cholS.matrixL().solveInPlace<Eigen::OnTheRight>(Ri);
+    // svd.matrixU().adjoint() * cholZ.matrixU() but this requires computing the
+    // U matrix in the SVD
+    Ri.noalias() =
+        lamih.asDiagonal() * svd.matrixU().adjoint() * cholZ.matrixU();
     p.noalias() = R * R.adjoint();
     pi.noalias() = Ri.adjoint() * Ri;
     for (int j = 0; j < matrix_size; j++) {
@@ -108,6 +109,8 @@ namespace Sym {
   }
 
   void PSD::compute_residual(double sig, double mu,
+                             const Eigen::Ref<const Vector>& s,
+                             const Eigen::Ref<const Vector>& z,
                              const Eigen::Ref<const Vector>& ds,
                              const Eigen::Ref<const Vector>& dz,
                              Eigen::Ref<Vector> out) const {
@@ -119,9 +122,11 @@ namespace Sym {
     temp.noalias() = Ri * dS.selfadjointView<Eigen::Lower>() *
                      dZ.selfadjointView<Eigen::Lower>() * R;
     temp = Ri.adjoint() * temp.cwiseProduct(gam) * Ri;
-    mat_to_vec(-Ri.adjoint() *
-                       (lam - sig * mu * lam.cwiseInverse()).asDiagonal() * Ri -
-                   (temp + temp.adjoint()) / 2.0,
+    vec_to_mat(s, dS);
+    vec_to_mat(z, dZ);
+    mat_to_vec(-dZ - (temp + temp.adjoint()) / 2.0 +
+                   sig * mu *
+                       dS.selfadjointView<Eigen::Lower>().ldlt().solve(Id),
                out);
   }
 } // namespace Sym

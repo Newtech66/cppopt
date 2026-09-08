@@ -86,13 +86,16 @@ namespace Sym {
   }
 
   void ProductCone::compute_residual(double sig, double mu,
+                                     const Eigen::Ref<const Vector>& s,
+                                     const Eigen::Ref<const Vector>& z,
                                      const Eigen::Ref<const Vector>& ds,
                                      const Eigen::Ref<const Vector>& dz,
                                      Eigen::Ref<Vector> out) const {
     std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
       auto [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
-      cone->compute_residual(sig, mu, ds(inds), dz(inds), out(inds));
+      cone->compute_residual(sig, mu, s(inds), z(inds), ds(inds), dz(inds),
+                             out(inds));
     });
   }
 
