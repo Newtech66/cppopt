@@ -65,13 +65,12 @@ namespace Sym {
     Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
     TensorMap<const Tensor<double, 2>> Tpi(pi.data(), matrix_size, matrix_size);
     constexpr array<IndexPair<int>, 1> prod_dims{IndexPair<int>(1, 0)};
-    // The calculation went like p_67 (pi_12 G_345) with contractions between
-    // (2, 3) and (4, 6) resulting in Tout_715, i.e. the result is transposed.
-    // Therefore a shuffle is necessary. TODO: Maybe not.
-    // TODO: investigate correctness for complex cases later.
+    // The calculation went like pi_12 G_345 p_67 with contractions between
+    // (2, 3) and (4, 6) resulting in Tout_157, i.e. the result must be
+    // transposed. TODO: Handle complex cases later.
     Tout = Tpi.contract(Gfrag, prod_dims)
                .contract(Tpi, prod_dims)
-               .shuffle(array<Index, 3>{0, 2, 1});
+               .shuffle(std::array<Index, 3>{0, 2, 1});
     tens_to_mat(Tout, out);
   }
 
@@ -93,13 +92,15 @@ namespace Sym {
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
     Eigen::SelfAdjointEigenSolver<Matrix> saes;
-    temp = lamih.asDiagonal() * dS.selfadjointView<Eigen::Lower>() *
-           lamih.asDiagonal();
+    temp.noalias() = lamih.asDiagonal() * Ri *
+                     dS.selfadjointView<Eigen::Lower>() * Ri.adjoint() *
+                     lamih.asDiagonal();
     saes.compute(temp);
     double y_rho =
         *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
-    temp = lamih.asDiagonal() * dZ.selfadjointView<Eigen::Lower>() *
-           lamih.asDiagonal();
+    temp.noalias() = lamih.asDiagonal() * R.adjoint() *
+                     dZ.selfadjointView<Eigen::Lower>() * R *
+                     lamih.asDiagonal();
     saes.compute(temp);
     double y_sig =
         *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
@@ -115,8 +116,8 @@ namespace Sym {
     Matrix temp(matrix_size, matrix_size);
     vec_to_mat(ds, dS);
     vec_to_mat(dz, dZ);
-    temp.noalias() = (Ri * dS.selfadjointView<Eigen::Lower>()) *
-                     (dZ.selfadjointView<Eigen::Lower>() * R);
+    temp.noalias() = Ri * dS.selfadjointView<Eigen::Lower>() *
+                     dZ.selfadjointView<Eigen::Lower>() * R;
     temp = Ri.adjoint() * temp.cwiseProduct(gam) * Ri;
     mat_to_vec(-Ri.adjoint() *
                        (lam - sig * mu * lam.cwiseInverse()).asDiagonal() * Ri -

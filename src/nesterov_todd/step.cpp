@@ -2,7 +2,6 @@
 #include "common/problem_mats.hpp"
 #include "common/stepper_funcs.hpp"
 #include "nesterov_todd/product_cone.hpp"
-#include <iostream>
 
 namespace Sym {
   void precompute_auxmats(
@@ -23,12 +22,10 @@ namespace Sym {
     PrimalDualVars b1(n_primal, n_lincon, n_conic),
         b2(n_primal, n_lincon, n_conic);
     pcone.set_point(w.s(), w.z());
-    Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> GtHGi;
-    Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>>
+    Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> GtHGi,
         AGtHGiAti;
     precompute_auxmats(pmats, pcone, auxmats, GtHGi, AGtHGiAti);
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
-    std::cout << pcone.lam_squared_norm() << " " << w.s().dot(w.z()) << std::endl;
     // We can precompute the 3x3 system with (c, b, Hh).
     r.x() = pmats.c;
     r.y() = pmats.b;
