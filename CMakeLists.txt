@@ -2,10 +2,9 @@ cmake_minimum_required(VERSION 3.28)
 project(CppOpt)
 
 find_package(Eigen3 REQUIRED NO_MODULE)
+find_package(spdlog REQUIRED)
 
-option(BUILD_SHARED_LIBS "Build as shared libraries" ON)
-
-add_library(cppopt_common)
+add_library(cppopt_common OBJECT)
 target_compile_features(cppopt_common PUBLIC cxx_std_17)
 target_link_libraries(cppopt_common PUBLIC Eigen3::Eigen)
 target_compile_definitions(cppopt_common PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
@@ -16,6 +15,8 @@ target_link_libraries(cppopt_nesterov_todd
   PUBLIC
     Eigen3::Eigen
     cppopt_common
+  PRIVATE
+    spdlog::spdlog
 )
 target_compile_definitions(cppopt_common PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
 

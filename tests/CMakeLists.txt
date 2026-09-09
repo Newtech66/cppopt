@@ -12,7 +12,6 @@ function(add_test arg1)
     PRIVATE
       Eigen3::Eigen
       cppopt_nesterov_todd
-      cppopt_common
   )
   target_sources(${arg1}
     PRIVATE
