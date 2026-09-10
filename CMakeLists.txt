@@ -6,7 +6,12 @@ find_package(spdlog REQUIRED)
 
 add_library(cppopt_common OBJECT)
 target_compile_features(cppopt_common PUBLIC cxx_std_17)
-target_link_libraries(cppopt_common PUBLIC Eigen3::Eigen)
+target_link_libraries(cppopt_common
+  PUBLIC
+    Eigen3::Eigen
+  PRIVATE
+    spdlog::spdlog
+)
 target_compile_definitions(cppopt_common PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
 
 add_library(cppopt_nesterov_todd)
