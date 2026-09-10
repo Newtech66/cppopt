@@ -23,7 +23,7 @@ target_link_libraries(cppopt_nesterov_todd
   PRIVATE
     spdlog::spdlog
 )
-target_compile_definitions(cppopt_common PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
+target_compile_definitions(cppopt_nesterov_todd PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
 
 add_subdirectory(include)
 add_subdirectory(src)
