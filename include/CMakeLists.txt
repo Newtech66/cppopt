@@ -1,21 +1,35 @@
-target_sources(cppopt_common
+target_sources(cppopt_sym
   PRIVATE
-  FILE_SET common_headers_pri
+  FILE_SET core_private_headers
   TYPE HEADERS
   FILES
-    stepper_funcs.hpp
-    primal_dual_vars.hpp
-    problem_mats.hpp
+    core/cone.hpp
+    core/lss.hpp
+    core/primal_dual_vars.hpp
+    core/problem_mats.hpp
 
   PUBLIC
-  FILE_SET common_headers_pub
+  FILE_SET core_public_headers
   TYPE HEADERS
   FILES
-    cone_specifications.hpp
-    conversions.hpp
-    iterate.hpp
-    problem_description.hpp
-    solution.hpp
-)
+    core/cone_data.hpp
+    core/conversions.hpp
+    core/iterate.hpp
+    core/problem_description.hpp
+    core/solution.hpp
 
-add_subdirectory(nesterov_todd)
+  PRIVATE
+  FILE_SET sym_private_headers
+  TYPE HEADERS
+  FILES
+    nesterovtodd/cone.hpp
+    nesterovtodd/product_cone.hpp
+    nesterovtodd/psd_cone.hpp
+    nesterovtodd/step.hpp
+
+  PUBLIC
+  FILE_SET sym_public_headers
+  TYPE HEADERS
+  FILES
+    nesterovtodd/solve.hpp
+)

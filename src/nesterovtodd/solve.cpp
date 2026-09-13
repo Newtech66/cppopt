@@ -97,8 +97,9 @@ namespace sym {
                     int n_lincon) {
     w.t = w.k = 1;
     w.x().setZero();
-    if (n_lincon)
+    if (n_lincon) {
       w.y().setZero();
+    }
     pcone.default_point(w.s(), w.z());
   }
 

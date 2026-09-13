@@ -1,2 +1,2 @@
-add_subdirectory(common)
-add_subdirectory(nesterov_todd)
+add_subdirectory(core)
+add_subdirectory(nesterovtodd)

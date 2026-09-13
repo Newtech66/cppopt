@@ -1,9 +1,9 @@
-#include <nesterovtodd/psd_cone.hpp>
-#include <core/conversions.hpp>
 #include <Eigen/Cholesky>
 #include <Eigen/Core>
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
+#include <core/conversions.hpp>
+#include <nesterovtodd/psd_cone.hpp>
 
 namespace sym {
   PSD::PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G)

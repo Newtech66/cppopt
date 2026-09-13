@@ -1,36 +1,42 @@
-#ifndef LSS_LSS_NO_LINCON_HEADER
-#define LSS_LSS_NO_LINCON_HEADER
+#ifndef LSS_LSS_BASIC_HEADER
+#define LSS_LSS_BASIC_HEADER
 
+#include "cone.hpp"
+#include "iterate.hpp"
+#include "primal_dual_vars.hpp"
+#include "problem_mats.hpp"
 #include <Eigen/Cholesky>
 #include <Eigen/Core>
-#include <core/cone.hpp>
-#include <core/iterate.hpp>
-#include <core/primal_dual_vars.hpp>
-#include <core/problem_mats.hpp>
 
 namespace core {
-  class LSSNoLinCon {
+  class LSS {
     using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
+    bool linear_constraints_exist;
     Matrix HG, GtHG;
-    Eigen::LLT<Matrix> GtHGi;
+    Eigen::LLT<Matrix> GtHGi, AGtHGiAti;
 
   public:
-    LSSNoLinCon(int n_primal, int n_conic) {
+    LSS(int n_primal, int n_conic) {
       HG.resize(n_conic, n_primal);
       GtHG.resize(n_primal, n_primal);
+      linear_constraints_exist = (n_primal > 0);
     }
 
-    void set_point(const Cone* cone, const Eigen::Ref<const Matrix>& G) {
+    void set_point(const Cone* cone, const Eigen::Ref<const Matrix>& G,
+                   const Eigen::Ref<const Matrix>& A) {
       cone->hessian_G_product(HG);
       GtHG.noalias() = G.transpose() * HG;
       GtHGi.compute(GtHG);
+      if (linear_constraints_exist) {
+        AGtHGiAti.compute(A * GtHGi.solve(A.transpose()));
+      }
     }
 
-    void eval_newton_system(const Iterate& w, const ProblemMats& pmats,
-                            Iterate& out) const;
+    void eval_residuals(const Iterate& w, const ProblemMats& pmats,
+                        Iterate& out) const;
     void solve_6_by_6(const ProblemMats& pmats, const Iterate& res,
                       const Iterate& w, const PrimalDualVars& b1,
                       const PrimalDualVars& b2, Iterate& dwout) const;
@@ -40,4 +46,4 @@ namespace core {
         PrimalDualVars& out) const;
   };
 } // namespace core
-#endif /*LSS_LSS_NO_LINCON_HEADER*/
+#endif /*LSS_LSS_BASIC_HEADER*/

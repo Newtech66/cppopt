@@ -4,32 +4,21 @@ project(CppOpt)
 find_package(Eigen3 REQUIRED NO_MODULE)
 find_package(spdlog REQUIRED)
 
-add_library(cppopt_common OBJECT)
-target_compile_features(cppopt_common PUBLIC cxx_std_17)
-target_link_libraries(cppopt_common
+add_library(cppopt_sym)
+target_compile_features(cppopt_sym PUBLIC cxx_std_17)
+target_link_libraries(cppopt_sym
   PUBLIC
     Eigen3::Eigen
   PRIVATE
     spdlog::spdlog
 )
-target_compile_definitions(cppopt_common PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
-
-add_library(cppopt_nesterov_todd)
-target_compile_features(cppopt_nesterov_todd PUBLIC cxx_std_17)
-target_link_libraries(cppopt_nesterov_todd
-  PUBLIC
-    Eigen3::Eigen
-    cppopt_common
-  PRIVATE
-    spdlog::spdlog
-)
-target_compile_definitions(cppopt_nesterov_todd PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
+target_compile_definitions(cppopt_sym PRIVATE "EIGEN_NO_AUTOMATIC_RESIZING")
 
 add_subdirectory(include)
 add_subdirectory(src)
 
 install(
-  TARGETS cppopt_common cppopt_nesterov_todd
-  FILE_SET common_headers_pub
-  FILE_SET nesterov_todd_headers_int
+  TARGETS cppopt_sym
+  FILE_SET core_public_headers
+  FILE_SET sym_public_headers
 )
