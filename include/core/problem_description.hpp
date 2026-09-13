@@ -1,7 +1,7 @@
 #ifndef COMMON_PROBLEM_DESCRIPTION_HEADER
 #define COMMON_PROBLEM_DESCRIPTION_HEADER
 
-#include "cone_specifications.hpp"
+#include "cone_data.hpp"
 #include <Eigen/Core>
 
 class ProblemDescription {

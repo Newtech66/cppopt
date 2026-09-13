@@ -1,11 +1,11 @@
-#include "nesterov_todd/psd_cone.hpp"
-#include "common/conversions.hpp"
+#include <nesterovtodd/psd_cone.hpp>
+#include <core/conversions.hpp>
 #include <Eigen/Cholesky>
 #include <Eigen/Core>
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 
-namespace Sym {
+namespace sym {
   PSD::PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G)
       : matrix_size(data.matrix_size) {
     degree_ = data.degree();
@@ -46,9 +46,6 @@ namespace Sym {
     lam = svd.singularValues();
     lamih = lam.cwiseInverse().cwiseSqrt();
     R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
-    // the solve can be avoided using lamih.asDiagonal() *
-    // svd.matrixU().adjoint() * cholZ.matrixU() but this requires computing the
-    // U matrix in the SVD
     Ri.noalias() =
         lamih.asDiagonal() * svd.matrixU().adjoint() * cholZ.matrixU();
     p.noalias() = R * R.adjoint();
@@ -129,7 +126,7 @@ namespace Sym {
                        dS.selfadjointView<Eigen::Lower>().ldlt().solve(Id),
                out);
   }
-} // namespace Sym
+} // namespace sym
 
 /*
 W^-1 L diam ((W^-T s) circ (W z))

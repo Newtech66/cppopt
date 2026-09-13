@@ -1,40 +1,81 @@
+# Basic idea:
 Both the symmetric and non-symmetric algorithms are based on the solution of a
 sequence of linear problems obtained by choosing a method of linearizing about
 a point along the central path and a strategy of picking a direction to move in
-and by how much.
+and by how much. The direction is obtained by solving a set of linear equations
+and the step size (I think) is chosen aggressively to go as far as possible while
+still being inside the cone (at least for Nesterov-Todd and Skajaa-Ye). The linear
+system in question is always the homogeneous self-dual embedding.
 
-Therefore, it makes sense to keep the machinery of solving the linear system
-(and subsystems) as its own independent thing.
+# Steppers (symmetric and non-symmetric):
+These are the stepping strategies for solving a problem. For now, the plan is to
+support Nesterov-Todd for symmetric problems and Skajaa-Ye (with Hypatia improvements)
+for non-symmetric problems. It would be incredible for users to be able to implement
+their own steppers, which I imagine would be good for research.
 
-Sparse support is unknown (but I think adding sparse support for the A matrix
-should be simple. G is not so simple).
+# Linear system solver (LSS):
+This is a class supporting 4 functions:
+- `set_point` - Update the internal state and cache some results which can be
+                reused for multiple computations at the new point.
+- `eval_residuals` - Evaluate the residuals of the Newton system for the given input.
+- `solve_6_by_6` - Solve the 6 by 6 matrix given the solutions to the two 3 by 3 subproblems.
+- `solve_3_by_3` - Solve the 3 by 3 matrix given an RHS.
 
-I also want to add a Layer abstract class. This class represents a preprocessing
-step that takes a ProblemDescription as input and outputs another ProblemDescription.
-It has two methods, encode() and decode(), which convert to and from the modified
-problem. There can also be a LayerManager class that keeps track of multiple layers.
-Possibilities for layers include:
-- Rescaling problem variables
-- Modifying problem to avoid inverse Hessian-vector products
-- Facial reduction algorithms for SDPs
+I imagine I will need a default LSS, an LSS supporting zero linear constraints,
+and I also have to support sparsity. This is also likely where I must handle the
+alternate solution paths for the G = -Id and GtHG singular possibilities.
 
-<span style="color:red">**(CURRENT PRIORITY 1)**</span>
-I need to add logging.
+# Iterative refinement:
+Iterative refinement is a numerical technique to improve the solutions to a
+system of linear equations. It is applicable to the linear system solvers.
+However, per [1], to properly implement iterative refinement, the residuals must
+be calculated in higher precision arithmetic. This makes me unsure of being able
+to support it. It also makes me wonder whether QICS's implementation of iterative
+refinement actually works. It is possible it works though [2].
 
-<span style="color:red">**(CURRENT PRIORITY 2)**</span>
-I am not using the alternate solution paths for the G = -Id and GtHG singular
-possibilities. I also need to support no linear constraints because Eigen errors
-out on operations with an empty matrix. I imagine the solution to this is having
-multiple KKTSolver classes (that name is because that is what it is called in
-QICS and the 3x3 problem is called the KKT condition in the CVXOPT paper).
+[1] https://blogs.mathworks.com/cleve/2015/02/16/iterative-refinement-for-solutions-to-linear-systems/
 
-There is no support for iterative refinement of Newton system residuals.
+[2] https://nhigham.com/2023/03/13/what-is-iterative-refinement/
 
-For cache locality: note that the default storage order in Eigen is column-major.
+[3] https://arxiv.org/pdf/2309.07865v3 (Stable IR)
 
-Setting up .clang-tidy would be nice.
+# Passes:
+I also want to add a Pass abstract class. This class rewrites a problem
+(so a `problem description -> problem description` map). It has two methods:
+- `encode` - Apply a rewriting pass to the given problem.
+- `decode` - Apply the reverse of `encode` to the given problem assuming this
+             was the most recently applied pass.
 
-Maybe make a working space struct to avoid reallocations.
+Possibilities for passes include:
+- Rescaling the problem matrices
+- Rewriting the problem to avoid inverse Hessian-vector products
+- Applying facial reduction algorithms for SDPs
 
-Right now all examples give the right answer but with scaling the steps to 0.9
-instead of 0.99. Why?
+I may need a PassManager class that keeps track of the applied passes.
+
+# Solver options:
+I have an idea for an Options struct that can be passed in order to have finer
+control over the solution method.
+
+# Logging:
+Logging is an important feature. It is nice to have a banner with the solver
+name, version, author, copyright. Then a summary of the problem parameters,
+passes applied, timing information for preprocessing. Then a table of the
+solution progress. Finally a summary of the end result. Different levels of
+verbosity should be supported. It would be nice to have colourful output.
+
+# Current limitations:
+- No rewriting passes.
+- LSS is very basic.
+- No iterative refinement.
+- Sparsity is not exploited anywhere.
+- No logging.
+- No solver options.
+- Not clear how to add steppers beyond Nesterov-Todd and Skajaa-Ye.
+
+# Other notes:
+- For cache locality: note that the default storage order in Eigen is column-major.
+- Setting up .clang-tidy would be nice.
+- Nesterov-Todd appears to work if I scale the step by 0.9. However QICS and CVXOPT
+  claim 0.99 works, yet it does not work for me always. Why?
+

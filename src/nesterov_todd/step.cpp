@@ -1,28 +1,17 @@
-#include "common/stepper_funcs.hpp"
-#include "nesterov_todd/product_cone.hpp"
+#include <lss/lss_basic.hpp>
+#include <nesterovtodd/product_cone.hpp>
 
-namespace Sym {
-  void precompute_auxmats(
-      const ProblemMats& pmats, const ProductCone& pcone, AuxMats& auxmats,
-      Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>>& GtHGi,
-      Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>>&
-          AGtHGiAti) {
-    // We can precompute auxiliary matrices which are fixed for all substeps.
-    pcone.hessian_G_product(auxmats.HG);
-    auxmats.GtHG.noalias() = pmats.G.transpose() * auxmats.HG;
-    GtHGi.compute(auxmats.GtHG);
-    AGtHGiAti.compute(pmats.A * GtHGi.solve(pmats.A.transpose()));
-  }
-
-  void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone,
-            AuxMats& auxmats, int n_primal, int n_lincon, int n_conic) {
+namespace sym {
+  template <typename LSS>
+  void step(Iterate& w, const ProblemMats& pmats, ProductCone& pcone, LSS& lss,
+            int n_primal, int n_lincon, int n_conic) {
     Iterate r(n_primal, n_lincon, n_conic), dw(n_primal, n_lincon, n_conic);
     PrimalDualVars b1(n_primal, n_lincon, n_conic),
         b2(n_primal, n_lincon, n_conic);
     pcone.set_point(w.s(), w.z());
+    lss.set_point(pcone, pmats.G, pmats.A);
     Eigen::LDLT<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> GtHGi,
         AGtHGiAti;
-    precompute_auxmats(pmats, pcone, auxmats, GtHGi, AGtHGiAti);
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
     // We can precompute the 3x3 system with (c, b, Hh).
     r.x() = pmats.c;
@@ -56,4 +45,4 @@ namespace Sym {
     alpha = pcone.max_step_size(dw.s(), dw.z());
     w += 0.9 * alpha * dw;
   }
-} // namespace Sym
+} // namespace sym

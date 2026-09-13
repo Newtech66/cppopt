@@ -1,10 +1,10 @@
-#include "nesterov_todd/product_cone.hpp"
-#include "nesterov_todd/cone.hpp"
-#include "nesterov_todd/psd_cone.hpp"
 #include <algorithm>
+#include <nesterovtodd/cone.hpp>
+#include <nesterovtodd/product_cone.hpp>
+#include <nesterovtodd/psd_cone.hpp>
 #include <numeric>
 
-namespace Sym {
+namespace sym {
   ProductCone::ProductCone(const ProblemDescription& probdesc) {
     degree_ = num_variables_ = 0;
     for (auto [conetype, index] : probdesc.list_cones()) {
@@ -103,4 +103,4 @@ namespace Sym {
     std::for_each(cones.begin(), cones.end(),
                   [&](std::pair<int, Cone*> item) { delete item.second; });
   }
-} // namespace Sym
+} // namespace sym

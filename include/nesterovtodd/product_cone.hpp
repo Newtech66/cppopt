@@ -1,11 +1,11 @@
 #ifndef NESTEROV_TODD_PRODUCT_CONE_HEADER
 #define NESTEROV_TODD_PRODUCT_CONE_HEADER
 
-#include "common/problem_description.hpp"
 #include "cone.hpp"
 #include <Eigen/Core>
+#include <core/problem_description.hpp>
 
-namespace Sym {
+namespace sym {
   class ProductCone final : public Cone {
     using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
@@ -33,6 +33,6 @@ namespace Sym {
                           Eigen::Ref<Vector> out) const override;
     ~ProductCone();
   };
-} // namespace Sym
+} // namespace sym
 
 #endif /*NESTEROV_TODD_PRODUCT_CONE_HEADER*/

@@ -1,13 +1,14 @@
-#include "nesterov_todd/solve.hpp"
-#include "common/iterate.hpp"
-#include "common/problem_mats.hpp"
-#include "nesterov_todd/product_cone.hpp"
-#include "nesterov_todd/step.hpp"
+#include <core/problem_mats.hpp>
 #include <iostream>
+#include <lss/lss_basic.hpp>
+#include <lss/lss_no_lincon.hpp>
+#include <nesterovtodd/product_cone.hpp>
+#include <nesterovtodd/solve.hpp>
+#include <nesterovtodd/step.hpp>
 
 using namespace Eigen;
 
-namespace Sym {
+namespace sym {
   bool should_terminate(const Iterate& w, const ProblemMats& pmats) {
     const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-8, eps_ip = 1e-8;
     double q1 = w.s().dot(w.z()) / w.t;
@@ -53,11 +54,51 @@ namespace Sym {
     return false;
   }
 
+  bool should_terminate_no_lincon(const Iterate& w, const ProblemMats& pmats) {
+    const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-8, eps_ip = 1e-8;
+    double q1 = w.s().dot(w.z()) / w.t;
+    double q2 = pmats.c.dot(w.x());
+    double q3 = pmats.h.dot(w.z());
+    Eigen::Vector<double, Eigen::Dynamic> q4 = pmats.G.transpose() * w.z();
+    Eigen::Vector<double, Eigen::Dynamic> q6 = pmats.G * w.x() + w.s();
+    double q4n = q4.lpNorm<Eigen::Infinity>();
+    double q6n = q6.lpNorm<Eigen::Infinity>();
+    // Check for zero duality gap
+    if (std::min(q1, std::abs(q2 + q3)) <=
+            eps_g *
+                std::max(w.t, std::min(std::abs(q2), std::abs(q3)) / w.t) and
+        (pmats.c + q4 / w.t).lpNorm<Eigen::Infinity>() <=
+            eps_f * (1 + pmats.c.lpNorm<Eigen::Infinity>()) and
+        (pmats.h - q6 / w.t).lpNorm<Eigen::Infinity>() <=
+            eps_f * (1 + pmats.h.lpNorm<Eigen::Infinity>())) {
+      // Primal-dual optimal (x, y, z) / tau
+      return true;
+    }
+    // Check for approximate certificate of primal infeasibility
+    if (q3 < 0 and q4n <= -eps_i * q3) {
+      return true;
+    }
+    // Check for approximate certificate of dual infeasibility
+    if (q2 < 0 and q6n <= -eps_i * q2) {
+      return true;
+    }
+    // Check for ill-posed
+    if (std::max({w.x().cwiseAbs().maxCoeff(), w.z().cwiseAbs().maxCoeff()}) >
+            0 and
+        std::max({q4n, q6n}) <=
+            eps_ip * std::max({w.x().lpNorm<Eigen::Infinity>(),
+                               w.z().lpNorm<Eigen::Infinity>()})) {
+      return true;
+    }
+    return false;
+  }
+
   void init_iterate(Iterate& w, const ProductCone& pcone, int n_primal,
                     int n_lincon) {
     w.t = w.k = 1;
     w.x().setZero();
-    w.y().setZero();
+    if (n_lincon)
+      w.y().setZero();
     pcone.default_point(w.s(), w.z());
   }
 
@@ -66,16 +107,24 @@ namespace Sym {
     ProblemMats pmats(probdesc);
     ProductCone pcone(probdesc);
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
-    AuxMats auxmats(n_primal, n_conic);
     Iterate w(n_primal, n_lincon, n_conic);
     init_iterate(w, pcone, n_primal, n_lincon);
     const int max_steps = 100;
     int steps = 0;
-    while (steps < max_steps and not should_terminate(w, pmats)) {
-      step(w, pmats, pcone, auxmats, n_primal, n_lincon, n_conic);
-      steps++;
+    if (n_lincon) {
+      auto lss = core::LSSBasic(n_primal, n_conic);
+      while (steps < max_steps and not should_terminate(w, pmats)) {
+        step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
+        steps++;
+      }
+    } else {
+      auto lss = core::LSSNoLinCon(n_primal, n_conic);
+      while (steps < max_steps and not should_terminate_no_lincon(w, pmats)) {
+        step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
+        steps++;
+      }
     }
     std::cout << "Took " << steps << " steps\n";
     return Solution(w);
   }
-} // namespace Sym
+} // namespace sym
