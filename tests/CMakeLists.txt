@@ -11,7 +11,7 @@ function(add_test arg1)
   target_link_libraries(${arg1}
     PRIVATE
       Eigen3::Eigen
-      cppopt_nesterov_todd
+      cppopt_sym
   )
   target_sources(${arg1}
     PRIVATE

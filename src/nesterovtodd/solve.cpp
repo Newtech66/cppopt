@@ -1,7 +1,6 @@
+#include <core/lss.hpp>
 #include <core/problem_mats.hpp>
 #include <iostream>
-#include <lss/lss_basic.hpp>
-#include <lss/lss_no_lincon.hpp>
 #include <nesterovtodd/product_cone.hpp>
 #include <nesterovtodd/solve.hpp>
 #include <nesterovtodd/step.hpp>
@@ -112,14 +111,13 @@ namespace sym {
     init_iterate(w, pcone, n_primal, n_lincon);
     const int max_steps = 100;
     int steps = 0;
+    auto lss = core::LSS(n_primal, n_conic);
     if (n_lincon) {
-      auto lss = core::LSSBasic(n_primal, n_conic);
       while (steps < max_steps and not should_terminate(w, pmats)) {
         step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
         steps++;
       }
     } else {
-      auto lss = core::LSSNoLinCon(n_primal, n_conic);
       while (steps < max_steps and not should_terminate_no_lincon(w, pmats)) {
         step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
         steps++;

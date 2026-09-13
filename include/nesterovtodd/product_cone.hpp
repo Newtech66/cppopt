@@ -2,8 +2,6 @@
 #define NESTEROV_TODD_PRODUCT_CONE_HEADER
 
 #include "cone.hpp"
-#include <Eigen/Core>
-#include <core/problem_description.hpp>
 
 namespace sym {
   class ProductCone final : public Cone {
@@ -11,7 +9,7 @@ namespace sym {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
-    std::vector<std::pair<int, Cone*>> cones;
+    std::vector<std::pair<int, std::unique_ptr<Cone>>> cones;
 
   public:
     ProductCone(const ProblemDescription& probdesc);
@@ -31,7 +29,6 @@ namespace sym {
                           const Eigen::Ref<const Vector>& ds,
                           const Eigen::Ref<const Vector>& dz,
                           Eigen::Ref<Vector> out) const override;
-    ~ProductCone();
   };
 } // namespace sym
 

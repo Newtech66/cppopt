@@ -16,7 +16,7 @@ namespace core {
   private:
     bool linear_constraints_exist;
     Matrix HG, GtHG;
-    Eigen::LLT<Matrix> GtHGi, AGtHGiAti;
+    Eigen::LDLT<Matrix> GtHGi, AGtHGiAti;
 
   public:
     LSS(int n_primal, int n_conic) {
@@ -25,9 +25,9 @@ namespace core {
       linear_constraints_exist = (n_primal > 0);
     }
 
-    void set_point(const Cone* cone, const Eigen::Ref<const Matrix>& G,
+    void set_point(const Cone& cone, const Eigen::Ref<const Matrix>& G,
                    const Eigen::Ref<const Matrix>& A) {
-      cone->hessian_G_product(HG);
+      cone.hessian_G_product(HG);
       GtHG.noalias() = G.transpose() * HG;
       GtHGi.compute(GtHG);
       if (linear_constraints_exist) {

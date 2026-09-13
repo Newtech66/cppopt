@@ -13,6 +13,7 @@ namespace sym {
 
   private:
     int matrix_size;
+    Eigen::Tensor<double, 3> Gfrag;
     Matrix p, pi, R, Ri, gam, Id;
     Vector lam, lamih;
 
@@ -22,8 +23,7 @@ namespace sym {
                        Eigen::Ref<Vector> z) const override;
     void set_point(const Eigen::Ref<const Vector>& s,
                    const Eigen::Ref<const Vector>& z) override;
-    void hessian_G_product(Eigen::Ref<Matrix> out,
-                           const Eigen::Ref<const Matrix>& G) const override;
+    void hessian_G_product(Eigen::Ref<Matrix> out) const override;
     void hessian_vector_product(const Eigen::Ref<const Vector>& v,
                                 Eigen::Ref<Vector> out) const override;
     double lam_squared_norm() const override;

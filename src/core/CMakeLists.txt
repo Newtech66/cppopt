@@ -1,4 +1,4 @@
-target_sources(cppopt_common
+target_sources(cppopt_sym
   PRIVATE
     conversions.cpp
     lss.cpp

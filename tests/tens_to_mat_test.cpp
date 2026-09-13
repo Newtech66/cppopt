@@ -1,4 +1,4 @@
-#include <common/conversions.hpp>
+#include <core/conversions.hpp>
 #include <iostream>
 
 using namespace Eigen;

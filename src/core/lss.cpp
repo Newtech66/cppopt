@@ -35,8 +35,7 @@ namespace core {
       const ProblemMats& pmats, const Iterate& r,
       const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& Hrz,
       PrimalDualVars& out) const {
-    out.x().noalias() = r.x() - pmats.G.transpose() * (Hrz + r.s());
-    GtHGi.solveInPlace(out.x());
+    out.x().noalias() = GtHGi.solve(r.x() - pmats.G.transpose() * (Hrz + r.s()));
     if (linear_constraints_exist) {
       out.y().noalias() = AGtHGiAti.solve(r.y() + pmats.A * out.x());
       out.x() -= GtHGi.solve(pmats.A.transpose() * out.y());

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <core/problem_description.hpp>
 #include <nesterovtodd/cone.hpp>
 #include <nesterovtodd/product_cone.hpp>
 #include <nesterovtodd/psd_cone.hpp>
@@ -14,7 +15,8 @@ namespace sym {
       case ConeTypes::PSD:
         cones.emplace_back(
             num_variables_,
-            new PSD(conedata, probdesc.G(inds, Eigen::placeholders::all)));
+            std::make_unique<PSD>(conedata,
+                                  probdesc.G(inds, Eigen::placeholders::all)));
         degree_ += conedata.degree();
         num_variables_ += conedata.num_variables();
         break;
@@ -33,8 +35,9 @@ namespace sym {
 
   void ProductCone::default_point(Eigen::Ref<Vector> s,
                                   Eigen::Ref<Vector> z) const {
-    std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
-      auto [offset, cone] = item;
+    std::for_each(cones.begin(), cones.end(),
+                  [&](const std::pair<int, std::unique_ptr<Cone>>& item) {
+      const auto& [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       cone->default_point(s(inds), z(inds));
     });
@@ -42,16 +45,18 @@ namespace sym {
 
   void ProductCone::set_point(const Eigen::Ref<const Vector>& s,
                               const Eigen::Ref<const Vector>& z) {
-    std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
-      auto [offset, cone] = item;
+    std::for_each(cones.begin(), cones.end(),
+                  [&](std::pair<int, std::unique_ptr<Cone>>& item) {
+      auto& [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       cone->set_point(s(inds), z(inds));
     });
   }
 
   void ProductCone::hessian_G_product(Eigen::Ref<Matrix> out) const {
-    std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
-      auto [offset, cone] = item;
+    std::for_each(cones.begin(), cones.end(),
+                  [&](const std::pair<int, std::unique_ptr<Cone>>& item) {
+      const auto& [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       cone->hessian_G_product(out(inds, Eigen::placeholders::all));
     });
@@ -59,26 +64,28 @@ namespace sym {
 
   void ProductCone::hessian_vector_product(const Eigen::Ref<const Vector>& v,
                                            Eigen::Ref<Vector> out) const {
-    std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
-      auto [offset, cone] = item;
+    std::for_each(cones.begin(), cones.end(),
+                  [&](const std::pair<int, std::unique_ptr<Cone>>& item) {
+      const auto& [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       cone->hessian_vector_product(v(inds), out(inds));
     });
   }
 
   double ProductCone::lam_squared_norm() const {
-    return std::accumulate(cones.begin(), cones.end(), 0.0,
-                           [&](double sum, std::pair<int, Cone*> item) {
-      return sum + item.second->lam_squared_norm();
-    });
+    double res = 0.0;
+    for(const auto& [_, cone]: cones){
+      res += cone->lam_squared_norm();
+    }
+    return res;
   }
 
   double ProductCone::max_step_size(const Eigen::Ref<const Vector>& ds,
                                     const Eigen::Ref<const Vector>& dz) const {
     std::vector<double> step_sizes(cones.size());
     std::transform(cones.begin(), cones.end(), step_sizes.begin(),
-                   [&](std::pair<int, Cone*> item) {
-      auto [offset, cone] = item;
+                   [&](const std::pair<int, std::unique_ptr<Cone>>& item) {
+      const auto& [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       return cone->max_step_size(ds(inds), dz(inds));
     });
@@ -91,16 +98,12 @@ namespace sym {
                                      const Eigen::Ref<const Vector>& ds,
                                      const Eigen::Ref<const Vector>& dz,
                                      Eigen::Ref<Vector> out) const {
-    std::for_each(cones.begin(), cones.end(), [&](std::pair<int, Cone*> item) {
-      auto [offset, cone] = item;
+    std::for_each(cones.begin(), cones.end(),
+                  [&](const std::pair<int, std::unique_ptr<Cone>>& item) {
+      const auto& [offset, cone] = item;
       auto inds = Eigen::seqN(offset, cone->num_variables());
       cone->compute_residual(sig, mu, s(inds), z(inds), ds(inds), dz(inds),
                              out(inds));
     });
-  }
-
-  ProductCone::~ProductCone() {
-    std::for_each(cones.begin(), cones.end(),
-                  [&](std::pair<int, Cone*> item) { delete item.second; });
   }
 } // namespace sym
