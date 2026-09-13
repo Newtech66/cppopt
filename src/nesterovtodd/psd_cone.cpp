@@ -3,6 +3,7 @@
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 #include <core/conversions.hpp>
+#include <core/ir.hpp>
 #include <nesterovtodd/psd_cone.hpp>
 
 namespace sym {
@@ -35,7 +36,7 @@ namespace sym {
     Matrix UZ(matrix_size, matrix_size);
     vec_to_mat(s, S);
     vec_to_mat(z, Z);
-    // TODO: can we use LDLT here?
+    // Can we use LDLT here? Seems not.
     Eigen::LLT<Matrix> cholS, cholZ;
     cholS.compute(S);
     cholZ.compute(Z);
@@ -121,9 +122,11 @@ namespace sym {
     temp = Ri.adjoint() * temp.cwiseProduct(gam) * Ri;
     vec_to_mat(s, dS);
     vec_to_mat(z, dZ);
+    dS = dS.selfadjointView<Eigen::Lower>();
+    Eigen::LDLT<Matrix> ldlt;
+    ldlt.compute(dS);
     mat_to_vec(-dZ - (temp + temp.adjoint()) / 2.0 +
-                   sig * mu *
-                       dS.selfadjointView<Eigen::Lower>().ldlt().solve(Id),
+                   sig * mu * core::solve_ir_mat(dS, Id, ldlt),
                out);
   }
 } // namespace sym

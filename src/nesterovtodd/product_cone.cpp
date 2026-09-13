@@ -3,7 +3,6 @@
 #include <nesterovtodd/cone.hpp>
 #include <nesterovtodd/product_cone.hpp>
 #include <nesterovtodd/psd_cone.hpp>
-#include <numeric>
 
 namespace sym {
   ProductCone::ProductCone(const ProblemDescription& probdesc) {
@@ -74,7 +73,7 @@ namespace sym {
 
   double ProductCone::lam_squared_norm() const {
     double res = 0.0;
-    for(const auto& [_, cone]: cones){
+    for (const auto& [_, cone] : cones) {
       res += cone->lam_squared_norm();
     }
     return res;

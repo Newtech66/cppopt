@@ -2,6 +2,7 @@
 #define LSS_LSS_BASIC_HEADER
 
 #include "cone.hpp"
+#include "ir.hpp"
 #include "iterate.hpp"
 #include "primal_dual_vars.hpp"
 #include "problem_mats.hpp"
@@ -15,14 +16,17 @@ namespace core {
 
   private:
     bool linear_constraints_exist;
-    Matrix HG, GtHG;
+    Matrix HG, GtHG, AGtHGiAt;
     Eigen::LDLT<Matrix> GtHGi, AGtHGiAti;
 
   public:
-    LSS(int n_primal, int n_conic) {
+    LSS(int n_primal, int n_lincon, int n_conic) {
       HG.resize(n_conic, n_primal);
       GtHG.resize(n_primal, n_primal);
-      linear_constraints_exist = (n_primal > 0);
+      linear_constraints_exist = (n_lincon > 0);
+      if (linear_constraints_exist) {
+        AGtHGiAt.resize(n_lincon, n_lincon);
+      }
     }
 
     void set_point(const Cone& cone, const Eigen::Ref<const Matrix>& G,
@@ -31,7 +35,8 @@ namespace core {
       GtHG.noalias() = G.transpose() * HG;
       GtHGi.compute(GtHG);
       if (linear_constraints_exist) {
-        AGtHGiAti.compute(A * GtHGi.solve(A.transpose()));
+        AGtHGiAt.noalias() = A * solve_ir_mat(GtHG, A.transpose(), GtHGi);
+        AGtHGiAti.compute(AGtHGiAt);
       }
     }
 

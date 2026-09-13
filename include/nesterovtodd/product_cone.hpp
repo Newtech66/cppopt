@@ -2,6 +2,7 @@
 #define NESTEROV_TODD_PRODUCT_CONE_HEADER
 
 #include "cone.hpp"
+#include <core/problem_description.hpp>
 
 namespace sym {
   class ProductCone final : public Cone {

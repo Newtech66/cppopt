@@ -111,7 +111,7 @@ namespace sym {
     init_iterate(w, pcone, n_primal, n_lincon);
     const int max_steps = 100;
     int steps = 0;
-    auto lss = core::LSS(n_primal, n_conic);
+    auto lss = core::LSS(n_primal, n_lincon, n_conic);
     if (n_lincon) {
       while (steps < max_steps and not should_terminate(w, pmats)) {
         step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);

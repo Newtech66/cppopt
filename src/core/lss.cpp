@@ -1,3 +1,4 @@
+#include <core/ir.hpp>
 #include <core/lss.hpp>
 
 namespace core {
@@ -35,10 +36,12 @@ namespace core {
       const ProblemMats& pmats, const Iterate& r,
       const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& Hrz,
       PrimalDualVars& out) const {
-    out.x().noalias() = GtHGi.solve(r.x() - pmats.G.transpose() * (Hrz + r.s()));
+    out.x().noalias() =
+        solve_ir_vec(GtHG, r.x() - pmats.G.transpose() * (Hrz + r.s()), GtHGi);
     if (linear_constraints_exist) {
-      out.y().noalias() = AGtHGiAti.solve(r.y() + pmats.A * out.x());
-      out.x() -= GtHGi.solve(pmats.A.transpose() * out.y());
+      out.y().noalias() =
+          solve_ir_vec(AGtHGiAt, r.y() + pmats.A * out.x(), AGtHGiAti);
+      out.x() -= solve_ir_vec(GtHG, pmats.A.transpose() * out.y(), GtHGi);
     }
     out.z().noalias() = Hrz + r.s() + HG * out.x();
   }
