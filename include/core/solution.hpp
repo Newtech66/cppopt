@@ -4,6 +4,14 @@
 #include "iterate.hpp"
 #include <Eigen/Core>
 
+enum class SolverState {
+  NOT_CONVERGED,
+  OPTIMAL,
+  PRIMAL_INFEASIBLE,
+  DUAL_INFEASIBLE,
+  ILL_POSED
+};
+
 class Solution {
   const Iterate w;
 

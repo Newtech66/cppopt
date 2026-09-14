@@ -1,6 +1,7 @@
 #ifndef CORE_LOGGING_HEADER
 #define CORE_LOGGING_HEADER
 
+#include "core/solution.hpp"
 #include "iterate.hpp"
 #include "problem_description.hpp"
 #include "problem_mats.hpp"
@@ -13,13 +14,17 @@ namespace core {
     std::shared_ptr<spdlog::logger> log;
     int iter = 0;
 
+    std::string make_state_string(const SolverState& state);
+
   public:
     Logger();
     void show_banner();
     void show_problem_summary(const ProblemDescription& probdesc);
     void show_table_header();
-    void make_table_row(const Iterate& w, const ProblemMats& pmats, double mu,
+    void make_table_row(const Iterate& w, const ProblemMats& pmats, int degree,
                         float ms_time);
+    void show_solution_summary(const Iterate& w, const ProblemMats& pmats,
+                               const SolverState& state, float ms_time);
   };
 } // namespace core
 
