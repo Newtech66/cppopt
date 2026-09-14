@@ -38,20 +38,26 @@ namespace core {
 
   void Logger::show_table_header() {
     log->set_pattern("%v");
-    log->info("{:=^87}", "");
-    log->info("{:^5}{:^12}{:^12}|{:^15}{:^15}{:^15}|{:^12}", "iter", "mu",
-              "k/t", "p_obj", "d_obj", "gap", "time (ms)");
-    log->info("{:=^87}", "");
-    log->set_pattern("%v %^[%o ms]%$");
+    log->info("{:=^105}", "");
+    log->info("{:^5}{:^11}{:^11}|{:^13}{:^13}{:^13}|{:^12}{:^12}|{:^11}",
+              "iter", "mu", "k/t", "p_obj", "d_obj", "gap", "p_viol", "d_viol",
+              "time (ms)");
+    log->info("{:=^105}", "");
+    log->set_pattern("%v");
   }
 
   void Logger::make_table_row(const Iterate& w, const ProblemMats& pmats,
                               double mu, float ms_time) {
     iter++;
-    double p_obj = pmats.c.dot(w.x());
-    double d_obj = -pmats.b.dot(w.y()) - pmats.h.dot(w.z());
-    log->info(
-        "{:>5}{:^12.2e}{:^ 12.2e}|{:^ 15.4e}{:^ 15.4e}{:^ 15.4e}|{:^12.3f}",
-        iter, mu, w.k / w.t, p_obj, d_obj, d_obj - p_obj, ms_time);
+    double p_obj = pmats.c.dot(w.x()) / w.t;
+    double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
+    double p_viol = (pmats.b - pmats.A * w.x() / w.t).norm();
+    double d_viol = (pmats.c + pmats.A.transpose() * w.y() / w.t +
+                     pmats.G.transpose() * w.z() / w.t)
+                        .norm();
+    log->info("{:^5}{:^11.2e}{:^ 11.2e}|{:^ 13.3e}{:^ 13.3e}{:^ 13.3e}|{:^ "
+              "12.2e}{:^ 12.2e}|{:^11.3f}",
+              iter, mu, w.k / w.t, p_obj, d_obj, d_obj - p_obj, p_viol, d_viol,
+              ms_time);
   }
 } // namespace core
