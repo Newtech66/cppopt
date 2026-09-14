@@ -1,13 +1,6 @@
-cmake_minimum_required(VERSION 3.28)
-project(CppOptExamples)
-
-find_package(Eigen3 REQUIRED NO_MODULE)
-
 function(add_test arg1)
   add_executable(${arg1})
   target_compile_features(${arg1} PRIVATE cxx_std_17)
-  target_include_directories(${arg1} PRIVATE "../install/include")
-  target_link_directories(${arg1} PRIVATE "../install/lib")
   target_link_libraries(${arg1}
     PRIVATE
       Eigen3::Eigen

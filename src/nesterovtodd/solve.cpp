@@ -1,6 +1,7 @@
+#include <chrono>
+#include <core/logging.hpp>
 #include <core/lss.hpp>
 #include <core/problem_mats.hpp>
-#include <iostream>
 #include <nesterovtodd/product_cone.hpp>
 #include <nesterovtodd/solve.hpp>
 #include <nesterovtodd/step.hpp>
@@ -9,7 +10,7 @@ using namespace Eigen;
 
 namespace sym {
   bool should_terminate(const Iterate& w, const ProblemMats& pmats) {
-    const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-8, eps_ip = 1e-8;
+    const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-12, eps_ip = 1e-13;
     double q1 = w.s().dot(w.z()) / w.t;
     double q2 = pmats.c.dot(w.x());
     double q3 = pmats.b.dot(w.y()) + pmats.h.dot(w.z());
@@ -54,7 +55,7 @@ namespace sym {
   }
 
   bool should_terminate_no_lincon(const Iterate& w, const ProblemMats& pmats) {
-    const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-8, eps_ip = 1e-8;
+    const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-12, eps_ip = 1e-13;
     double q1 = w.s().dot(w.z()) / w.t;
     double q2 = pmats.c.dot(w.x());
     double q3 = pmats.h.dot(w.z());
@@ -104,26 +105,30 @@ namespace sym {
 
   Solution solve(ProblemDescription& probdesc) {
     // Need to split ProblemDescription into ProblemMats and ProductCone.
+    core::Logger logger;
+    logger.show_banner();
+    logger.show_problem_summary(probdesc);
     ProblemMats pmats(probdesc);
     ProductCone pcone(probdesc);
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
     Iterate w(n_primal, n_lincon, n_conic);
     init_iterate(w, pcone, n_primal, n_lincon);
-    const int max_steps = 100;
-    int steps = 0;
     auto lss = core::LSS(n_primal, n_lincon, n_conic);
-    if (n_lincon) {
-      while (steps < max_steps and not should_terminate(w, pmats)) {
-        step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
-        steps++;
-      }
-    } else {
-      while (steps < max_steps and not should_terminate_no_lincon(w, pmats)) {
-        step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
-        steps++;
+    logger.show_table_header();
+    while (true) {
+      auto start = std::chrono::high_resolution_clock::now();
+      step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
+      auto end = std::chrono::high_resolution_clock::now();
+      double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
+      std::chrono::duration<float> time = end - start;
+      logger.make_table_row(
+          w, pmats, mu,
+          std::chrono::duration_cast<std::chrono::milliseconds>(time).count());
+      if ((n_lincon > 0 and should_terminate(w, pmats)) or
+          (n_lincon == 0 and should_terminate_no_lincon(w, pmats))) {
+        break;
       }
     }
-    std::cout << "Took " << steps << " steps\n";
     return Solution(w);
   }
 } // namespace sym
