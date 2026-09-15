@@ -17,7 +17,7 @@ ProblemDescription::list_cones() const {
 
 void ProblemDescription::add_psd(int dim, bool is_complex) {
   cones.emplace_back(ConeTypes::PSD, psd.size());
-  psd.emplace_back(dim, false);
+  psd.emplace_back(dim, is_complex);
 }
 
 const PSDData& ProblemDescription::get_psd_at(int index) const {

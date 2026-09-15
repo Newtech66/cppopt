@@ -78,8 +78,9 @@ void vec_to_mat<true>(const Ref<const Vector<double, Dynamic>>& vec,
     out(j, j) = std::complex(vec(2 * N1 * j - j * (j - 1)),
                              vec(2 * N1 * j - j * (j - 1) + 1));
     for (int i = j + 1; i < N1; i++) {
-      out(i, j) = std::complex(isqrt2 * vec(2 * N1 * j - j * (j - 1) + i),
-                               isqrt2 * vec(2 * N1 * j - j * (j - 1) + i + 1));
+      out(i, j) =
+          std::complex(isqrt2 * vec(2 * N1 * j - j * (j + 1) + 2 * i),
+                       isqrt2 * vec(2 * N1 * j - j * (j + 1) + 2 * i + 1));
     }
   }
 }
@@ -91,11 +92,11 @@ void mat_to_vec<true>(
   // only reads from the lower half of the matrix
   int N1 = mat.rows();
   for (int j = 0; j < N1; j++) {
-    out(N1 * j - j * (j - 1) / 2) = mat(j, j).real();
-    out(N1 * j - j * (j - 1) / 2 + 1) = mat(j, j).imag();
+    out(2 * N1 * j - j * (j - 1)) = mat(j, j).real();
+    out(2 * N1 * j - j * (j - 1) + 1) = mat(j, j).imag();
     for (int i = j + 1; i < N1; i++) {
-      out(N1 * j - j * (j + 1) / 2 + i) = sqrt2 * mat(i, j).real();
-      out(N1 * j - j * (j + 1) / 2 + i + 1) = sqrt2 * mat(i, j).imag();
+      out(2 * N1 * j - j * (j + 1) + 2 * i) = sqrt2 * mat(i, j).real();
+      out(2 * N1 * j - j * (j + 1) + 2 * i + 1) = sqrt2 * mat(i, j).imag();
     }
   }
 }
@@ -110,15 +111,15 @@ void mat_to_tens<true>(const Ref<const Matrix<double, Dynamic, Dynamic>>& M,
     for (int j = 0; j < N1; j++) {
       for (int i = 0; i < j; i++) {
         out(i, j, k) =
-            std::complex(isqrt2 * M(2 * N1 * i - i * (i - 1) + j, k),
-                         isqrt2 * M(2 * N1 * i - i * (i - 1) + j + 1, k));
+            std::complex(isqrt2 * M(2 * N1 * i - i * (i + 1) + 2 * j, k),
+                         isqrt2 * M(2 * N1 * i - i * (i + 1) + 2 * j + 1, k));
       }
       out(j, j, k) = std::complex(M(2 * N1 * j - j * (j - 1), k),
                                   M(2 * N1 * j - j * (j - 1) + 1, k));
       for (int i = j + 1; i < N1; i++) {
         out(i, j, k) =
-            std::complex(isqrt2 * M(2 * N1 * j - j * (j - 1) + i, k),
-                         isqrt2 * M(2 * N1 * j - j * (j - 1) + i + 1, k));
+            std::complex(isqrt2 * M(2 * N1 * j - j * (j + 1) + 2 * i, k),
+                         isqrt2 * M(2 * N1 * j - j * (j + 1) + 2 * i + 1, k));
       }
     }
   }
@@ -134,11 +135,12 @@ void tens_to_mat<true>(
   int N2 = T.dimension(2);
   for (int k = 0; k < N2; k++) {
     for (int j = 0; j < N1; j++) {
-      out(N1 * j - j * (j - 1) / 2, k) = T(j, j, k).real();
-      out(N1 * j - j * (j - 1) / 2 + 1, k) = T(j, j, k).imag();
+      out(2 * N1 * j - j * (j - 1), k) = T(j, j, k).real();
+      out(2 * N1 * j - j * (j - 1) + 1, k) = T(j, j, k).imag();
       for (int i = j + 1; i < N1; i++) {
-        out(N1 * j - j * (j + 1) / 2 + i, k) = sqrt2 * T(i, j, k).real();
-        out(N1 * j - j * (j + 1) / 2 + i + 1, k) = sqrt2 * T(i, j, k).imag();
+        out(2 * N1 * j - j * (j + 1) + 2 * i, k) = sqrt2 * T(i, j, k).real();
+        out(2 * N1 * j - j * (j + 1) + 2 * i + 1, k) =
+            sqrt2 * T(i, j, k).imag();
       }
     }
   }

@@ -73,13 +73,13 @@ namespace sym {
     // Need to split ProblemDescription into ProblemMats and ProductCone.
     core::Logger logger;
     logger.show_banner();
-    logger.show_problem_summary(probdesc);
     ProblemMats pmats(probdesc);
     ProductCone pcone(probdesc);
     auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
     Iterate w(n_primal, n_lincon, n_conic);
     init_iterate(w, pcone, n_primal, n_lincon);
     auto lss = core::LSS(n_primal, n_lincon, n_conic);
+    logger.show_problem_summary(probdesc);
     logger.show_table_header();
     SolverState state = SolverState::NOT_CONVERGED;
     auto start = std::chrono::high_resolution_clock::now();
