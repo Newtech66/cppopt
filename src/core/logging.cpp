@@ -22,10 +22,12 @@ namespace core {
       return fmt::format(fmt::emphasis::bold | fmt::fg(fmt::color::light_green),
                          "{:<20}", "optimal");
     case SolverState::PRIMAL_INFEASIBLE:
-      return fmt::format(fmt::emphasis::bold | fmt::fg(fmt::color::light_blue),
+      return fmt::format(fmt::emphasis::bold |
+                             fmt::fg(fmt::color::cornflower_blue),
                          "{:<20}", "primal infeas");
     case SolverState::DUAL_INFEASIBLE:
-      return fmt::format(fmt::emphasis::bold | fmt::fg(fmt::color::light_blue),
+      return fmt::format(fmt::emphasis::bold |
+                             fmt::fg(fmt::color::cornflower_blue),
                          "{:<20}", "dual infeas");
     case SolverState::ILL_POSED:
       return fmt::format(fmt::emphasis::bold | fmt::fg(fmt::color::red),
