@@ -29,10 +29,10 @@ int main() {
       pd.G(8, 6) = pd.G(10, 7) = pd.G(11, 8) = pd.G(13, 9) = 1;
   pd.G *= -1;
   pd.h(0) = pd.h(5) = pd.h(9) = pd.h(12) = pd.h(14) = 1;
-  pd.add_psd(5);
+  pd.add_psd(5, false);
   Solution sol = sym::solve(pd);
   Matrix<double, Dynamic, Dynamic> X_opt(5, 5);
-  vec_to_mat(-pd.G * sol.primal_variables() + pd.h, X_opt);
+  vec_to_mat<false>(-pd.G * sol.primal_variables() + pd.h, X_opt);
   X_opt = X_opt.selfadjointView<Eigen::Lower>();
   std::cout << "The optimal matrix is:\n";
   std::cout << X_opt << std::endl;

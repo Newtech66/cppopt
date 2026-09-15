@@ -24,7 +24,7 @@ public:
 
   // Cone methods
   const std::vector<std::pair<ConeTypes, int>>& list_cones() const;
-  void add_psd(int dim);
+  void add_psd(int dim, bool is_complex);
   const PSDData& get_psd_at(int index) const;
 };
 

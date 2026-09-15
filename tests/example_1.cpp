@@ -26,13 +26,13 @@ int main() {
        -1, -1,  3,  0, -1,
         0, -1,  0,  2, -1,
         0,  0, -1, -1,  2;
-  mat_to_vec(-C, pd.c);
+  mat_to_vec<false>(-C, pd.c);
   pd.A(0, 0) = pd.A(1, 5) = pd.A(2, 9) = pd.A(3, 12) = pd.A(4, 14) = 1;
   pd.b.setOnes();
-  pd.add_psd(5);
+  pd.add_psd(5, false);
   Solution sol = sym::solve(pd);
   Matrix<double, Dynamic, Dynamic> X_opt(5, 5);
-  vec_to_mat(sol.primal_variables(), X_opt);
+  vec_to_mat<false>(sol.primal_variables(), X_opt);
   X_opt = X_opt.selfadjointView<Eigen::Lower>();
   std::cout << "The optimal matrix is:\n";
   std::cout << X_opt << std::endl;

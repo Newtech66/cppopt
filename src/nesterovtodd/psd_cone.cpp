@@ -7,13 +7,13 @@
 #include <nesterovtodd/psd_cone.hpp>
 
 namespace sym {
-  PSD::PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G)
+  template <bool is_complex>
+  PSD<is_complex>::PSD(const PSDData& data, const Eigen::Ref<const RMatrix>& G)
       : matrix_size(data.matrix_size) {
     degree_ = data.degree();
     num_variables_ = data.num_variables();
-    // TODO: Handle Gfrag
     Gfrag.resize(matrix_size, matrix_size, G.cols());
-    mat_to_tens(G, Gfrag);
+    mat_to_tens<is_complex>(G, Gfrag);
     p.resize(matrix_size, matrix_size);
     pi.resizeLike(p);
     R.resizeLike(p);
@@ -24,23 +24,26 @@ namespace sym {
     Id.setIdentity(matrix_size, matrix_size);
   }
 
-  void PSD::default_point(Eigen::Ref<Vector> s, Eigen::Ref<Vector> z) const {
-    mat_to_vec(Id, s);
-    mat_to_vec(Id, z);
+  template <bool is_complex>
+  void PSD<is_complex>::default_point(Eigen::Ref<RVector> s,
+                                      Eigen::Ref<RVector> z) const {
+    mat_to_vec<is_complex>(Id, s);
+    mat_to_vec<is_complex>(Id, z);
   }
 
-  void PSD::set_point(const Eigen::Ref<const Vector>& s,
-                      const Eigen::Ref<const Vector>& z) {
-    Matrix S(matrix_size, matrix_size);
-    Matrix Z(matrix_size, matrix_size);
-    Matrix UZ(matrix_size, matrix_size);
-    vec_to_mat(s, S);
-    vec_to_mat(z, Z);
+  template <bool is_complex>
+  void PSD<is_complex>::set_point(const Eigen::Ref<const RVector>& s,
+                                  const Eigen::Ref<const RVector>& z) {
+    IMatrix S(matrix_size, matrix_size);
+    IMatrix Z(matrix_size, matrix_size);
+    IMatrix UZ(matrix_size, matrix_size);
+    vec_to_mat<is_complex>(s, S);
+    vec_to_mat<is_complex>(z, Z);
     // Can we use LDLT here? Seems not.
-    Eigen::LLT<Matrix> cholS, cholZ;
+    Eigen::LLT<IMatrix> cholS, cholZ;
     cholS.compute(S);
     cholZ.compute(Z);
-    Eigen::BDCSVD<Matrix, Eigen::ComputeThinV | Eigen::ComputeThinU> svd;
+    Eigen::BDCSVD<IMatrix, Eigen::ComputeThinV | Eigen::ComputeThinU> svd;
     UZ = cholZ.matrixU();
     UZ = UZ * cholS.matrixL();
     svd.compute(UZ);
@@ -58,47 +61,55 @@ namespace sym {
     }
   }
 
-  void PSD::hessian_G_product(Eigen::Ref<Matrix> out) const {
+  template <bool is_complex>
+  void PSD<is_complex>::hessian_G_product(Eigen::Ref<RMatrix> out) const {
     // -pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
     using namespace Eigen;
-    Tensor<double, 3> Tout(matrix_size, matrix_size, out.cols());
-    TensorMap<const Tensor<double, 2>> Tpi(pi.data(), matrix_size, matrix_size);
+    Tensor<exttype, 3> Tout(matrix_size, matrix_size, out.cols());
+    TensorMap<const Tensor<exttype, 2>> Tpi(pi.data(), matrix_size,
+                                            matrix_size);
     constexpr array<IndexPair<int>, 1> prod_dims{IndexPair<int>(1, 0)};
     // The calculation went like pi_12 G_345 p_67 with contractions between
     // (2, 3) and (4, 6) resulting in Tout_157, i.e. the result must be
-    // transposed. TODO: Handle complex cases later.
+    // transposed.
     Tout = Tpi.contract(Gfrag, prod_dims)
                .contract(Tpi, prod_dims)
                .shuffle(std::array<Index, 3>{0, 2, 1});
-    tens_to_mat(Tout, out);
+    tens_to_mat<is_complex>(Tout, out);
   }
 
-  void PSD::hessian_vector_product(const Eigen::Ref<const Vector>& v,
-                                   Eigen::Ref<Vector> out) const {
-    Matrix V(matrix_size, matrix_size);
-    vec_to_mat(v, V);
-    V = pi * V.selfadjointView<Eigen::Lower>() * pi;
-    mat_to_vec(V, out);
+  template <bool is_complex>
+  void
+  PSD<is_complex>::hessian_vector_product(const Eigen::Ref<const RVector>& v,
+                                          Eigen::Ref<RVector> out) const {
+    IMatrix V(matrix_size, matrix_size);
+    vec_to_mat<is_complex>(v, V);
+    V = pi * V.template selfadjointView<Eigen::Lower>() * pi;
+    mat_to_vec<is_complex>(V, out);
   }
 
-  double PSD::lam_squared_norm() const { return lam.squaredNorm(); }
+  template <bool is_complex> double PSD<is_complex>::lam_squared_norm() const {
+    return lam.squaredNorm();
+  }
 
-  double PSD::max_step_size(const Eigen::Ref<const Vector>& ds,
-                            const Eigen::Ref<const Vector>& dz) const {
-    Matrix dS(matrix_size, matrix_size);
-    Matrix dZ(matrix_size, matrix_size);
-    Matrix temp(matrix_size, matrix_size);
-    vec_to_mat(ds, dS);
-    vec_to_mat(dz, dZ);
-    Eigen::SelfAdjointEigenSolver<Matrix> saes;
+  template <bool is_complex>
+  double
+  PSD<is_complex>::max_step_size(const Eigen::Ref<const RVector>& ds,
+                                 const Eigen::Ref<const RVector>& dz) const {
+    IMatrix dS(matrix_size, matrix_size);
+    IMatrix dZ(matrix_size, matrix_size);
+    IMatrix temp(matrix_size, matrix_size);
+    vec_to_mat<is_complex>(ds, dS);
+    vec_to_mat<is_complex>(dz, dZ);
+    Eigen::SelfAdjointEigenSolver<IMatrix> saes;
     temp.noalias() = lamih.asDiagonal() * Ri *
-                     dS.selfadjointView<Eigen::Lower>() * Ri.adjoint() *
-                     lamih.asDiagonal();
+                     dS.template selfadjointView<Eigen::Lower>() *
+                     Ri.adjoint() * lamih.asDiagonal();
     saes.compute(temp);
     double y_rho =
         *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
     temp.noalias() = lamih.asDiagonal() * R.adjoint() *
-                     dZ.selfadjointView<Eigen::Lower>() * R *
+                     dZ.template selfadjointView<Eigen::Lower>() * R *
                      lamih.asDiagonal();
     saes.compute(temp);
     double y_sig =
@@ -106,46 +117,30 @@ namespace sym {
     return 1 / std::max({0.0, -y_rho, -y_sig});
   }
 
-  void PSD::compute_residual(double sig, double mu,
-                             const Eigen::Ref<const Vector>& s,
-                             const Eigen::Ref<const Vector>& z,
-                             const Eigen::Ref<const Vector>& ds,
-                             const Eigen::Ref<const Vector>& dz,
-                             Eigen::Ref<Vector> out) const {
-    Matrix dS(matrix_size, matrix_size);
-    Matrix dZ(matrix_size, matrix_size);
-    Matrix temp(matrix_size, matrix_size);
-    vec_to_mat(ds, dS);
-    vec_to_mat(dz, dZ);
-    temp.noalias() = Ri * dS.selfadjointView<Eigen::Lower>() *
-                     dZ.selfadjointView<Eigen::Lower>() * R;
+  template <bool is_complex>
+  void PSD<is_complex>::compute_residual(double sig, double mu,
+                                         const Eigen::Ref<const RVector>& s,
+                                         const Eigen::Ref<const RVector>& z,
+                                         const Eigen::Ref<const RVector>& ds,
+                                         const Eigen::Ref<const RVector>& dz,
+                                         Eigen::Ref<RVector> out) const {
+    IMatrix dS(matrix_size, matrix_size);
+    IMatrix dZ(matrix_size, matrix_size);
+    IMatrix temp(matrix_size, matrix_size);
+    vec_to_mat<is_complex>(ds, dS);
+    vec_to_mat<is_complex>(dz, dZ);
+    temp.noalias() = Ri * dS.template selfadjointView<Eigen::Lower>() *
+                     dZ.template selfadjointView<Eigen::Lower>() * R;
     temp = Ri.adjoint() * temp.cwiseProduct(gam) * Ri;
-    vec_to_mat(s, dS);
-    vec_to_mat(z, dZ);
-    dS = dS.selfadjointView<Eigen::Lower>();
-    Eigen::LDLT<Matrix> ldlt;
-    ldlt.compute(dS);
-    mat_to_vec(-dZ - (temp + temp.adjoint()) / 2.0 +
-                   sig * mu * core::solve_ir_mat(dS, Id, ldlt),
-               out);
+    vec_to_mat<is_complex>(s, dS);
+    vec_to_mat<is_complex>(z, dZ);
+    mat_to_vec<is_complex>(-dZ - (temp + temp.adjoint()) / 2.0 +
+                               sig * mu * dS.ldlt().solve(Id),
+                           out);
   }
 } // namespace sym
 
-/*
-W^-1 L diam ((W^-T s) circ (W z))
-W^-1 L diam ((R^-1 s R^-T) circ (R^T z R))
-Let U = (R^-1 s R^-T) and V = R^T z R
-W^-1 L diam((UV + (UV).H) / 2)
-UV = R^-1 sz R
-L diam UV = Q
-Ri.H [(Q + Q.H) / 2] Ri
-Ri.H Q Ri + Ri.H Q.H Ri
-          = (Ri.H Q Ri).H
-Ri.H Q Ri = P
-(P + P.H) / 2
-
-r = c (a dot b)
-r_ij = c_ik a_kj b_kj
-r = ((ca) dot b)
-r_ij = c_ik a_kj b_ij
-*/
+namespace sym {
+  template class PSD<false>;
+  template class PSD<true>;
+} // namespace sym

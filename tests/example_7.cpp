@@ -18,15 +18,12 @@ using namespace Eigen;
 
 int main() {
   ProblemDescription pd(4, 4, 4);
-  pd.A <<  1,  1,  0,  0,
-           0,  0,  1,  1,
-          -1,  0, -1,  0,
-           0, -1,  0, -1;
+  pd.A << 1, 1, 0, 0, 0, 0, 1, 1, -1, 0, -1, 0, 0, -1, 0, -1;
   pd.b << 1, 1, -1, -1;
-  pd.add_psd(1);
-  pd.add_psd(1);
-  pd.add_psd(1);
-  pd.add_psd(1);
+  pd.add_psd(1, false);
+  pd.add_psd(1, false);
+  pd.add_psd(1, false);
+  pd.add_psd(1, false);
   // This should report optimal.
   sym::solve(pd);
   pd.b << 1, 1, -1 + 1e-10, -1;

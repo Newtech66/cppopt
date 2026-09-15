@@ -8,17 +8,25 @@ namespace sym {
   ProductCone::ProductCone(const ProblemDescription& probdesc) {
     degree_ = num_variables_ = 0;
     for (auto [conetype, index] : probdesc.list_cones()) {
-      const auto& conedata = probdesc.get_psd_at(index);
-      auto inds = Eigen::seqN(num_variables_, conedata.num_variables());
       switch (conetype) {
-      case ConeTypes::PSD:
-        cones.emplace_back(
-            num_variables_,
-            std::make_unique<PSD>(conedata,
-                                  probdesc.G(inds, Eigen::placeholders::all)));
+      case ConeTypes::PSD: {
+        const auto& conedata = probdesc.get_psd_at(index);
+        auto inds = Eigen::seqN(num_variables_, conedata.num_variables());
+        if (conedata.is_complex) {
+          cones.emplace_back(
+              num_variables_,
+              std::make_unique<PSD<true>>(
+                  conedata, probdesc.G(inds, Eigen::placeholders::all)));
+        } else {
+          cones.emplace_back(
+              num_variables_,
+              std::make_unique<PSD<false>>(
+                  conedata, probdesc.G(inds, Eigen::placeholders::all)));
+        }
         degree_ += conedata.degree();
         num_variables_ += conedata.num_variables();
         break;
+      }
       default:
         throw std::logic_error(
             "Unsupported cone for symmetric (Nesterov-Todd) solver!");

@@ -22,13 +22,13 @@ int main() {
   pd.c << 1, 0, 0;
   pd.A(0, 1) = 1;
   pd.b.setOnes();
-  pd.add_psd(2);
+  pd.add_psd(2, false);
   sym::solve(pd);
   ProblemDescription pd2(2, 0, 3);
   pd2.c << 1, 0;
   pd2.G << 1, 0, 0, 0, 0, 1;
   pd2.G *= -1;
   pd2.h << 0, 1, 0;
-  pd2.add_psd(2);
+  pd2.add_psd(2, false);
   sym::solve(pd2);
 }

@@ -4,37 +4,43 @@
 #include "cone.hpp"
 #include <Eigen/Core>
 #include <core/cone_data.hpp>
+#include <type_traits>
 #include <unsupported/Eigen/Tensor>
 
 namespace sym {
-  class PSD final : public Cone {
-    using Matrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
-    using Vector = Eigen::Vector<double, Eigen::Dynamic>;
+  template <bool is_complex> class PSD final : public Cone {
+    using RMatrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
+    using RVector = Eigen::Vector<double, Eigen::Dynamic>;
+    using exttype =
+        std::conditional_t<is_complex, std::complex<double>, double>;
+    using IMatrix = Eigen::Matrix<exttype, Eigen::Dynamic, Eigen::Dynamic>;
+    using IVector = Eigen::Vector<exttype, Eigen::Dynamic>;
 
   private:
     int matrix_size;
-    Eigen::Tensor<double, 3> Gfrag;
-    Matrix p, pi, R, Ri, gam, Id;
-    Vector lam, lamih;
+    Eigen::Tensor<exttype, 3> Gfrag;
+    IMatrix p, pi, R, Ri, Id;
+    RVector lam, lamih;
+    RMatrix gam;
 
   public:
-    PSD(const PSDData& data, const Eigen::Ref<const Matrix>& G);
-    void default_point(Eigen::Ref<Vector> s,
-                       Eigen::Ref<Vector> z) const override;
-    void set_point(const Eigen::Ref<const Vector>& s,
-                   const Eigen::Ref<const Vector>& z) override;
-    void hessian_G_product(Eigen::Ref<Matrix> out) const override;
-    void hessian_vector_product(const Eigen::Ref<const Vector>& v,
-                                Eigen::Ref<Vector> out) const override;
+    PSD(const PSDData& data, const Eigen::Ref<const RMatrix>& G);
+    void default_point(Eigen::Ref<RVector> s,
+                       Eigen::Ref<RVector> z) const override;
+    void set_point(const Eigen::Ref<const RVector>& s,
+                   const Eigen::Ref<const RVector>& z) override;
+    void hessian_G_product(Eigen::Ref<RMatrix> out) const override;
+    void hessian_vector_product(const Eigen::Ref<const RVector>& v,
+                                Eigen::Ref<RVector> out) const override;
     double lam_squared_norm() const override;
-    double max_step_size(const Eigen::Ref<const Vector>& ds,
-                         const Eigen::Ref<const Vector>& dz) const override;
+    double max_step_size(const Eigen::Ref<const RVector>& ds,
+                         const Eigen::Ref<const RVector>& dz) const override;
     void compute_residual(double sig, double mu,
-                          const Eigen::Ref<const Vector>& s,
-                          const Eigen::Ref<const Vector>& z,
-                          const Eigen::Ref<const Vector>& ds,
-                          const Eigen::Ref<const Vector>& dz,
-                          Eigen::Ref<Vector> out) const override;
+                          const Eigen::Ref<const RVector>& s,
+                          const Eigen::Ref<const RVector>& z,
+                          const Eigen::Ref<const RVector>& ds,
+                          const Eigen::Ref<const RVector>& dz,
+                          Eigen::Ref<RVector> out) const override;
   };
 } // namespace sym
 
