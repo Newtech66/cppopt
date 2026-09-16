@@ -13,9 +13,7 @@ namespace sym {
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
     // We can precompute the 3x3 system with (c, b, Hh).
     r.x() = pmats.c;
-    if (n_lincon) {
-      r.y() = pmats.b;
-    }
+    r.y() = pmats.b;
     r.z() = pmats.h;
     pcone.hessian_vector_product(r.z(), Hrz);
     r.s().setZero();
@@ -32,9 +30,7 @@ namespace sym {
     double alpha = pcone.max_step_size(dw.s(), dw.z());
     double sig = (1 - alpha) * (1 - alpha) * (1 - alpha);
     r.x() *= 1 - sig;
-    if (n_lincon) {
-      r.y() *= 1 - sig;
-    }
+    r.y() *= 1 - sig;
     r.z() *= 1 - sig;
     Hrz *= 1 - sig;
     r.t *= 1 - sig;

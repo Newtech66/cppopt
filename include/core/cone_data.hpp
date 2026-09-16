@@ -13,7 +13,8 @@ struct PSDData {
   int degree() const { return matrix_size; }
 
   int num_variables() const {
-    return matrix_size * (matrix_size + 1) / (is_complex ? 1 : 2);
+    return (is_complex ? matrix_size * matrix_size
+                       : matrix_size * (matrix_size + 1) / 2);
   }
 };
 

@@ -63,9 +63,7 @@ namespace sym {
                     int n_lincon) {
     w.t = w.k = 1;
     w.x().setZero();
-    if (n_lincon) {
-      w.y().setZero();
-    }
+    w.y().setZero();
     pcone.default_point(w.s(), w.z());
   }
 
@@ -83,16 +81,18 @@ namespace sym {
     logger.show_table_header();
     SolverState state = SolverState::NOT_CONVERGED;
     auto start = std::chrono::high_resolution_clock::now();
+    int cnt = 0;
     while (true) {
       step(w, pmats, pcone, lss, n_primal, n_lincon, n_conic);
       update_status(w, pmats, state);
+      cnt++;
       auto end = std::chrono::high_resolution_clock::now();
       std::chrono::duration<float> time = end - start;
       logger.make_table_row(
           w, pmats, pcone.degree(),
           std::chrono::duration_cast<std::chrono::duration<float>>(time)
               .count());
-      if (state != SolverState::NOT_CONVERGED) {
+      if (cnt >= 300 or state != SolverState::NOT_CONVERGED) {
         break;
       }
     }

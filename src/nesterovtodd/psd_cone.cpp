@@ -3,7 +3,6 @@
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 #include <core/conversions.hpp>
-#include <core/ir.hpp>
 #include <nesterovtodd/psd_cone.hpp>
 
 namespace sym {
@@ -39,24 +38,23 @@ namespace sym {
     IMatrix UZ(matrix_size, matrix_size);
     vec_to_mat<is_complex>(s, S);
     vec_to_mat<is_complex>(z, Z);
-    // Can we use LDLT here? Seems not.
     Eigen::LLT<IMatrix> cholS, cholZ;
     cholS.compute(S);
     cholZ.compute(Z);
     Eigen::BDCSVD<IMatrix, Eigen::ComputeThinV | Eigen::ComputeThinU> svd;
-    UZ = cholZ.matrixU();
+    UZ = cholZ.matrixL().adjoint();
     UZ = UZ * cholS.matrixL();
     svd.compute(UZ);
     lam = svd.singularValues();
     lamih = lam.cwiseInverse().cwiseSqrt();
     R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
-    Ri.noalias() =
-        lamih.asDiagonal() * svd.matrixU().adjoint() * cholZ.matrixU();
+    Ri.noalias() = lamih.asDiagonal() * svd.matrixU().adjoint() *
+                   cholZ.matrixL().adjoint();
     p.noalias() = R * R.adjoint();
     pi.noalias() = Ri.adjoint() * Ri;
     for (int j = 0; j < matrix_size; j++) {
       for (int i = 0; i < matrix_size; i++) {
-        gam(i, j) = 2 / (lam(i) + lam(j));
+        gam(i, j) = 2.0 / (lam(i) + lam(j));
       }
     }
   }
@@ -106,14 +104,12 @@ namespace sym {
                      dS.template selfadjointView<Eigen::Lower>() *
                      Ri.adjoint() * lamih.asDiagonal();
     saes.compute(temp);
-    double y_rho =
-        *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
+    double y_rho = saes.eigenvalues()[0];
     temp.noalias() = lamih.asDiagonal() * R.adjoint() *
                      dZ.template selfadjointView<Eigen::Lower>() * R *
                      lamih.asDiagonal();
     saes.compute(temp);
-    double y_sig =
-        *std::min_element(saes.eigenvalues().begin(), saes.eigenvalues().end());
+    double y_sig = saes.eigenvalues()[0];
     return 1 / std::max({0.0, -y_rho, -y_sig});
   }
 

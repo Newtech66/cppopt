@@ -7,7 +7,6 @@ target_sources(cppopt_sym
     core/lss.hpp
     core/primal_dual_vars.hpp
     core/problem_mats.hpp
-    core/ir.hpp
 
   PUBLIC
   FILE_SET core_public_headers

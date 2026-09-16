@@ -9,10 +9,10 @@
 
 namespace sym {
   template <bool is_complex> class PSD final : public Cone {
-    using RMatrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
-    using RVector = Eigen::Vector<double, Eigen::Dynamic>;
     using exttype =
         std::conditional_t<is_complex, std::complex<double>, double>;
+    using RMatrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
+    using RVector = Eigen::Vector<double, Eigen::Dynamic>;
     using IMatrix = Eigen::Matrix<exttype, Eigen::Dynamic, Eigen::Dynamic>;
     using IVector = Eigen::Vector<exttype, Eigen::Dynamic>;
 
