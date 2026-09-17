@@ -103,12 +103,12 @@ namespace sym {
     temp.noalias() = lamih.asDiagonal() * Ri *
                      dS.template selfadjointView<Eigen::Lower>() *
                      Ri.adjoint() * lamih.asDiagonal();
-    saes.compute(temp);
+    saes.compute(temp, Eigen::EigenvaluesOnly);
     double y_rho = saes.eigenvalues()[0];
     temp.noalias() = lamih.asDiagonal() * R.adjoint() *
                      dZ.template selfadjointView<Eigen::Lower>() * R *
                      lamih.asDiagonal();
-    saes.compute(temp);
+    saes.compute(temp, Eigen::EigenvaluesOnly);
     double y_sig = saes.eigenvalues()[0];
     return 1 / std::max({0.0, -y_rho, -y_sig});
   }
