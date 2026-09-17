@@ -21,6 +21,7 @@ Checks:
  - modernize-use-uncaught-exceptions
  - bugprone-*
  - -bugprone-easily-swappable-parameters
+ - -bugprone-narrowing-conversions
  - cppcoreguidelines-*
  - -cppcoreguidelines-non-private-member-variables-in-classes
  - -cppcoreguidelines-macro-to-enum
