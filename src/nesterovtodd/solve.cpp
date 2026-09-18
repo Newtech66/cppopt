@@ -93,7 +93,7 @@ namespace sym {
           w, pmats, pcone.degree(),
           std::chrono::duration_cast<std::chrono::duration<float>>(time)
               .count());
-      if (cnt >= 300 or state != SolverState::NOT_CONVERGED) {
+      if (cnt >= 50 or state != SolverState::NOT_CONVERGED) {
         break;
       }
     }

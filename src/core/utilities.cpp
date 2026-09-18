@@ -1,4 +1,5 @@
 #include "core/utilities.hpp"
+#include <Eigen/Core>
 #include <vector>
 
 namespace core {
@@ -9,8 +10,8 @@ namespace core {
                     Eigen::Transpositions<Eigen::Dynamic>> {
     // first we need to analyse the columns and determine which are dense and
     // which are sparse
-    constexpr double eps = 1e-16; // Tolerance for counting zeros
-    constexpr double frac = 0.05; // Fraction of nonzeros
+    constexpr double eps = 1e-16; // If x > eps, x is nnz
+    constexpr double frac = 0.01; // If nnz / total > frac, col is dense
     std::vector<int> denseInds;
     int nnz{};
     for (int j = 0; j < M.cols(); j++) {

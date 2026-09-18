@@ -6,10 +6,107 @@
 #include <Eigen/SVD>
 #include <Eigen/SparseCore>
 
+constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
+constexpr double isqrt2 = 0.70710678118654752440084436210484903928;
+
 namespace sym {
-  template <>
-  void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
-    
+  template <> void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
+    for (int a = 0; a < sparseG.outerSize(); a++) {
+      for (int b = a; b < sparseG.outerSize(); b++) {
+        out(b, a) = 0.0;
+        for (Eigen::SparseMatrix<double>::InnerIterator ita(sparseG, a); ita;
+             ++ita) {
+          auto [ia, ja, _] = index_lookup[ita.row()];
+          for (Eigen::SparseMatrix<double>::InnerIterator itb(sparseG, b); itb;
+               ++itb) {
+            auto [ib, jb, _] = index_lookup[itb.row()];
+            if (ia != ja) {
+              if (ib != jb) {
+                out(b, a) +=
+                    ita.value() * itb.value() *
+                    (pi(ia, ib) * pi(jb, ja) + pi(ia, jb) * pi(ib, ja));
+              } else {
+                out(b, a) +=
+                    sqrt2 * ita.value() * itb.value() * pi(ia, ib) * pi(ib, ja);
+              }
+            } else {
+              if (ib != jb) {
+                out(b, a) +=
+                    sqrt2 * ita.value() * itb.value() * pi(ia, ib) * pi(jb, ia);
+              } else {
+                out(b, a) +=
+                    ita.value() * itb.value() * pi(ia, ib) * pi(ia, ib);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  template <> void PSD<true>::StHS(Eigen::Ref<RMatrix> out) const {
+    for (int a = 0; a < sparseG.outerSize(); a++) {
+      for (int b = a; b < sparseG.outerSize(); b++) {
+        out(b, a) = 0.0;
+        for (Eigen::SparseMatrix<double>::InnerIterator ita(sparseG, a); ita;
+             ++ita) {
+          auto [ia, ja, ca] = index_lookup[ita.row()];
+          for (Eigen::SparseMatrix<double>::InnerIterator itb(sparseG, b); itb;
+               ++itb) {
+            auto [ib, jb, cb] = index_lookup[itb.row()];
+            if (ia != ja) {
+              if (ib != jb) {
+                auto val = pi(ia, ib) * pi(jb, ja) +
+                           (cb ? -1.0 : 1.0) * pi(ia, jb) * pi(ib, ja);
+                if (cb) {
+                  out(b, a) += ita.value() * itb.value() *
+                               (ca ? val.real() : -val.imag());
+                } else {
+                  out(b, a) += ita.value() * itb.value() *
+                               (ca ? val.imag() : val.real());
+                }
+              } else {
+                auto val = pi(ia, ib) * pi(ib, ja);
+                out(b, a) += sqrt2 * ita.value() * itb.value() *
+                             (ca ? val.imag() : val.real());
+              }
+            } else {
+              if (ib != jb) {
+                auto val = pi(ia, ib) * pi(jb, ia) +
+                           (cb ? -1.0 : 1.0) * pi(ia, jb) * pi(ib, ia);
+                if (cb) {
+                  out(b, a) -= isqrt2 * ita.value() * itb.value() * val.imag();
+                } else {
+                  out(b, a) += isqrt2 * ita.value() * itb.value() * val.real();
+                }
+              } else {
+                auto val = pi(ia, ib) * pi(ib, ia);
+                out(b, a) += ita.value() * itb.value() * val.real();
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  template <bool is_complex> void PSD<is_complex>::generate_index_lookup() {
+    index_lookup.reserve(num_variables_);
+    if constexpr (is_complex) {
+      for (int j = 0; j < matrix_size; j++) {
+        index_lookup.emplace_back(j, j, false);
+        for (int i = j + 1; i < matrix_size; i++) {
+          index_lookup.emplace_back(i, j, false);
+          index_lookup.emplace_back(i, j, true);
+        }
+      }
+    } else {
+      for (int j = 0; j < matrix_size; j++) {
+        for (int i = j; i < matrix_size; i++) {
+          index_lookup.emplace_back(i, j, false);
+        }
+      }
+    }
   }
 
   template <bool is_complex>
@@ -20,9 +117,7 @@ namespace sym {
     degree_ = data.degree();
     num_variables_ = data.num_variables();
     denseGtens.resize(matrix_size, matrix_size, denseG.cols());
-    sparseGtens.resize(matrix_size, matrix_size, sparseG.cols());
     mat_to_tens<is_complex>(denseG, denseGtens);
-    mat_to_tens<is_complex>(sparseG.toDense(), sparseGtens);
     p.resize(matrix_size, matrix_size);
     pi.resizeLike(p);
     R.resizeLike(p);
@@ -31,6 +126,7 @@ namespace sym {
     lam.resize(matrix_size);
     lamih.resizeLike(lam);
     Id.setIdentity(matrix_size, matrix_size);
+    generate_index_lookup();
   }
 
   template <bool is_complex>
@@ -73,9 +169,8 @@ namespace sym {
   void PSD<is_complex>::Gt_hessian_G(Eigen::Ref<RMatrix> out) const {
     // [Dt]H[D S] = [DtHD DtHS]
     // [St]         [StHD StHS]
-    auto N2 = denseG.cols();
-    auto inds1 = Eigen::seqN(0, N2);
-    auto inds2 = Eigen::seqN(N2, out.rows() - N2);
+    auto inds1 = Eigen::seqN(0, denseG.cols());
+    auto inds2 = Eigen::seqN(denseG.cols(), sparseG.cols());
     Eigen::TensorMap<const Eigen::Tensor<exttype, 2>> Tpi(
         pi.data(), matrix_size, matrix_size);
     constexpr std::array<Eigen::IndexPair<int>, 1> prod_dims{

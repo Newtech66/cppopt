@@ -22,11 +22,13 @@ namespace sym {
     IMatrix p, pi, R, Ri, Id;
     RVector lam, lamih;
     RMatrix gam, denseG;
-    Eigen::Tensor<exttype, 3> denseGtens, sparseGtens;
+    Eigen::Tensor<exttype, 3> denseGtens;
     Eigen::SparseMatrix<double> sparseG;
+    std::vector<std::tuple<int, int, bool>> index_lookup;
 
     /// \brief Sparse-Hessian-Sparse product
     void StHS(Eigen::Ref<RMatrix> out) const;
+    void generate_index_lookup();
 
   public:
     PSD(const PSDData& data, const Eigen::Ref<const RMatrix>& denseG,
