@@ -3,7 +3,7 @@
 
 #include <Eigen/Core>
 #include <complex>
-#include <unsupported/Eigen/Tensor>
+#include <contrib/Eigen/Tensor>
 
 /// \brief Convert from a compressed vector representation to a
 /// symmetric/Hermitian matrix.

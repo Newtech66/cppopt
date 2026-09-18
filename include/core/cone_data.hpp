@@ -1,7 +1,9 @@
-#ifndef COMMON_CONE_SPECIFICATIONS_HEADER
-#define COMMON_CONE_SPECIFICATIONS_HEADER
+#ifndef CORE_CONE_DATA_HEADER
+#define CORE_CONE_DATA_HEADER
 
-enum class ConeTypes { PSD };
+#include <cstdint>
+
+enum class ConeTypes : std::uint8_t { PSD };
 
 struct PSDData {
   int matrix_size;
@@ -18,4 +20,4 @@ struct PSDData {
   }
 };
 
-#endif /*COMMON_CONE_SPECIFICATION_HEADER*/
+#endif /*CORE_CONE_DATA_HEADER*/

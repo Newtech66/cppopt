@@ -1,7 +1,7 @@
+#include "core/logging.hpp"
 #include "core/solution.hpp"
 #include <Eigen/Core>
 #include <chrono>
-#include <core/logging.hpp>
 #include <memory>
 #include <spdlog/common.h>
 #include <spdlog/fmt/bundled/chrono.h>

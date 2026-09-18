@@ -1,4 +1,4 @@
-#include <core/lss.hpp>
+#include "core/lss.hpp"
 
 namespace core {
   void LSS::eval_residuals(const Iterate& w, const ProblemMats& pmats,
@@ -26,13 +26,14 @@ namespace core {
   }
 
   void LSS::solve_3_by_3(
-      const ProblemMats& pmats, const Iterate& r,
+      const ProblemMats& pmats, const Cone& cone, const Iterate& r,
       const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& Hrz,
       PrimalDualVars& out) const {
     out.x().noalias() =
         GtHGi.solve(r.x() - pmats.G.transpose() * (Hrz + r.s()));
     out.y().noalias() = AGtHGiAti.solve(r.y() + pmats.A * out.x());
     out.x() -= GtHGi.solve(pmats.A.transpose() * out.y());
-    out.z().noalias() = Hrz + r.s() + HG * out.x();
+    cone.hessian_vector_product(pmats.G * out.x(), out.z());
+    out.z() += Hrz + r.s();
   }
 } // namespace core

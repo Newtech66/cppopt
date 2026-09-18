@@ -1,11 +1,11 @@
+#include "nesterovtodd/solve.hpp"
+#include "core/logging.hpp"
+#include "core/lss.hpp"
+#include "core/problem_mats.hpp"
+#include "nesterovtodd/product_cone.hpp"
+#include "nesterovtodd/step.hpp"
 #include <Eigen/Core>
 #include <chrono>
-#include <core/logging.hpp>
-#include <core/lss.hpp>
-#include <core/problem_mats.hpp>
-#include <nesterovtodd/product_cone.hpp>
-#include <nesterovtodd/solve.hpp>
-#include <nesterovtodd/step.hpp>
 
 using namespace Eigen;
 
@@ -13,7 +13,8 @@ namespace sym {
   void update_status(const Iterate& w, const ProblemMats& pmats,
                      SolverState& state) {
     const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-12, eps_ip = 1e-13;
-    double q1, q2, q3, q4n, q5n, q6n;
+    double q1 = 0.0, q2 = 0.0, q3 = 0.0;
+    double q4n = 0.0, q5n = 0.0, q6n = 0.0;
     q1 = w.s().dot(w.z());
     q2 = pmats.c.dot(w.x());
     q3 = pmats.b.dot(w.y()) + pmats.h.dot(w.z());
@@ -101,6 +102,6 @@ namespace sym {
     logger.show_solution_summary(
         w, pmats, state,
         std::chrono::duration_cast<std::chrono::duration<float>>(time).count());
-    return Solution(w);
+    return {w};
   }
 } // namespace sym

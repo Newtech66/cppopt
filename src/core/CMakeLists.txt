@@ -5,4 +5,5 @@ target_sources(cppopt_sym
     lss.cpp
     problem_description.cpp
     problem_mats.cpp
+    utilities.cpp
 )

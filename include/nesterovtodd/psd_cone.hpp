@@ -2,10 +2,11 @@
 #define NESTEROV_TODD_PSD_CONE_HEADER
 
 #include "cone.hpp"
+#include "core/cone_data.hpp"
 #include <Eigen/Core>
-#include <core/cone_data.hpp>
+#include <Eigen/SparseCore>
+#include <contrib/Eigen/Tensor>
 #include <type_traits>
-#include <unsupported/Eigen/Tensor>
 
 namespace sym {
   template <bool is_complex> class PSD final : public Cone {
@@ -18,20 +19,28 @@ namespace sym {
 
   private:
     int matrix_size;
-    Eigen::Tensor<exttype, 3> Gfrag;
     IMatrix p, pi, R, Ri, Id;
     RVector lam, lamih;
-    RMatrix gam;
+    RMatrix gam, denseG;
+    Eigen::Tensor<exttype, 3> denseGtens, sparseGtens;
+    Eigen::SparseMatrix<double> sparseG;
+
+    /// \brief Sparse-Hessian-Sparse product
+    void StHS(Eigen::Ref<RMatrix> out) const;
 
   public:
-    PSD(const PSDData& data, const Eigen::Ref<const RMatrix>& G);
+    PSD(const PSDData& data, const Eigen::Ref<const RMatrix>& denseG,
+        const Eigen::Ref<const Eigen::SparseMatrix<double>>& sparseG);
     void default_point(Eigen::Ref<RVector> s,
                        Eigen::Ref<RVector> z) const override;
     void set_point(const Eigen::Ref<const RVector>& s,
                    const Eigen::Ref<const RVector>& z) override;
-    void hessian_G_product(Eigen::Ref<RMatrix> out) const override;
+    void Gt_hessian_G(Eigen::Ref<RMatrix> out) const override;
     void hessian_vector_product(const Eigen::Ref<const RVector>& v,
                                 Eigen::Ref<RVector> out) const override;
+    void A_inv_hessian_At(Eigen::Ref<RMatrix> out) const override;
+    void inv_hessian_vector_product(const Eigen::Ref<const RVector>& v,
+                                    Eigen::Ref<RVector> out) const override;
     double lam_squared_norm() const override;
     double max_step_size(const Eigen::Ref<const RVector>& ds,
                          const Eigen::Ref<const RVector>& dz) const override;

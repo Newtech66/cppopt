@@ -14,20 +14,18 @@ namespace core {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
-    Matrix HG, GtHG, AGtHGiAt;
+    Matrix GtHG, AGtHGiAt;
     Eigen::LDLT<Matrix> GtHGi, AGtHGiAti;
 
   public:
     LSS(int n_primal, int n_lincon, int n_conic) {
-      HG.resize(n_conic, n_primal);
       GtHG.resize(n_primal, n_primal);
       AGtHGiAt.resize(n_lincon, n_lincon);
     }
 
-    void set_point(const Cone& cone, const Eigen::Ref<const Matrix>& G,
-                   const Eigen::Ref<const Matrix>& A) {
-      cone.hessian_G_product(HG);
-      GtHG.noalias() = G.transpose() * HG;
+    void set_point(const Cone& cone, const Eigen::Ref<const Matrix>& A) {
+      GtHG.setZero();
+      cone.Gt_hessian_G(GtHG);
       GtHGi.compute(GtHG);
       AGtHGiAt.noalias() = A * GtHGi.solve(A.transpose());
       AGtHGiAti.compute(AGtHGiAt);
@@ -39,7 +37,7 @@ namespace core {
                       const Iterate& w, const PrimalDualVars& b1,
                       const PrimalDualVars& b2, Iterate& dwout) const;
     void solve_3_by_3(
-        const ProblemMats& pmats, const Iterate& r,
+        const ProblemMats& pmats, const Cone& cone, const Iterate& r,
         const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& Hrz,
         PrimalDualVars& out) const;
   };

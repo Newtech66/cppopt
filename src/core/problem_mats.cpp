@@ -1,12 +1,9 @@
-#include <core/problem_mats.hpp>
+#include "core/problem_mats.hpp"
 
-ProblemMats::ProblemMats(const ProblemDescription& probdesc) {
+ProblemMats::ProblemMats(const ProblemDescription& probdesc)
+    : A(probdesc.A), G(probdesc.G), c(probdesc.c), b(probdesc.b),
+      h(probdesc.h) {
   auto [n_primal, n_lincon, n_conic] = probdesc.dimensions();
-  this->A = probdesc.A;
-  this->G = probdesc.G;
-  this->c = probdesc.c;
-  this->b = probdesc.b;
-  this->h = probdesc.h;
   if (not(A.rows() == n_lincon and A.cols() == n_primal)) {
     throw std::range_error("Dimensions of A are incorrect!");
   }

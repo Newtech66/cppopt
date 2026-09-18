@@ -11,7 +11,7 @@ private:
 
 public:
   Vector xyzs;
-  double t, k;
+  double t{}, k{};
 
   Iterate(int n_primal, int n_lincon, int n_conic)
       : n_primal(n_primal), n_lincon(n_lincon), n_conic(n_conic) {

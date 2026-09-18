@@ -1,10 +1,10 @@
+#include "core/conversions.hpp"
 #include <complex>
-#include <core/conversions.hpp>
 
 using namespace Eigen;
 
-constexpr double sqrt2 = 1.4142135623730950488017;
-constexpr double isqrt2 = 0.70710678118654752440084;
+constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
+constexpr double isqrt2 = 0.70710678118654752440084436210484903928;
 
 template <>
 void vec_to_mat<false>(const Ref<const Vector<double, Dynamic>>& vec,

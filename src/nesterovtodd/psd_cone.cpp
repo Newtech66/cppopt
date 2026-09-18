@@ -1,18 +1,28 @@
+#include "nesterovtodd/psd_cone.hpp"
+#include "core/conversions.hpp"
 #include <Eigen/Cholesky>
 #include <Eigen/Core>
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
-#include <core/conversions.hpp>
-#include <nesterovtodd/psd_cone.hpp>
+#include <Eigen/SparseCore>
 
 namespace sym {
+  template <>
+  void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
+    
+  }
+
   template <bool is_complex>
-  PSD<is_complex>::PSD(const PSDData& data, const Eigen::Ref<const RMatrix>& G)
-      : matrix_size(data.matrix_size) {
+  PSD<is_complex>::PSD(
+      const PSDData& data, const Eigen::Ref<const RMatrix>& denseG,
+      const Eigen::Ref<const Eigen::SparseMatrix<double>>& sparseG)
+      : matrix_size(data.matrix_size), denseG(denseG), sparseG(sparseG) {
     degree_ = data.degree();
     num_variables_ = data.num_variables();
-    Gfrag.resize(matrix_size, matrix_size, G.cols());
-    mat_to_tens<is_complex>(G, Gfrag);
+    denseGtens.resize(matrix_size, matrix_size, denseG.cols());
+    sparseGtens.resize(matrix_size, matrix_size, sparseG.cols());
+    mat_to_tens<is_complex>(denseG, denseGtens);
+    mat_to_tens<is_complex>(sparseG.toDense(), sparseGtens);
     p.resize(matrix_size, matrix_size);
     pi.resizeLike(p);
     R.resizeLike(p);
@@ -60,20 +70,27 @@ namespace sym {
   }
 
   template <bool is_complex>
-  void PSD<is_complex>::hessian_G_product(Eigen::Ref<RMatrix> out) const {
-    // -pi_01 Gfrag_012 pi_01 (2 is the batch dimension)
-    using namespace Eigen;
-    Tensor<exttype, 3> Tout(matrix_size, matrix_size, out.cols());
-    TensorMap<const Tensor<exttype, 2>> Tpi(pi.data(), matrix_size,
-                                            matrix_size);
-    constexpr array<IndexPair<int>, 1> prod_dims{IndexPair<int>(1, 0)};
-    // The calculation went like pi_12 G_345 p_67 with contractions between
-    // (2, 3) and (4, 6) resulting in Tout_157, i.e. the result must be
-    // transposed.
-    Tout = Tpi.contract(Gfrag, prod_dims)
-               .contract(Tpi, prod_dims)
-               .shuffle(std::array<Index, 3>{0, 2, 1});
-    tens_to_mat<is_complex>(Tout, out);
+  void PSD<is_complex>::Gt_hessian_G(Eigen::Ref<RMatrix> out) const {
+    // [Dt]H[D S] = [DtHD DtHS]
+    // [St]         [StHD StHS]
+    auto N2 = denseG.cols();
+    auto inds1 = Eigen::seqN(0, N2);
+    auto inds2 = Eigen::seqN(N2, out.rows() - N2);
+    Eigen::TensorMap<const Eigen::Tensor<exttype, 2>> Tpi(
+        pi.data(), matrix_size, matrix_size);
+    constexpr std::array<Eigen::IndexPair<int>, 1> prod_dims{
+        Eigen::IndexPair<int>(1, 0)};
+    RMatrix HD;
+    HD.resizeLike(denseG);
+    tens_to_mat<is_complex>(Tpi.contract(denseGtens, prod_dims)
+                                .contract(Tpi, prod_dims)
+                                .shuffle(std::array<Eigen::Index, 3>{0, 2, 1}),
+                            HD);
+    out(inds1, inds1) = denseG.transpose() * HD;
+    out(inds2, inds1) = sparseG.transpose() * HD;
+    StHS(out(inds2, inds2));
+    // TODO: can this line be removed?
+    out = out.selfadjointView<Eigen::Lower>();
   }
 
   template <bool is_complex>
@@ -83,6 +100,20 @@ namespace sym {
     IMatrix V(matrix_size, matrix_size);
     vec_to_mat<is_complex>(v, V);
     V = pi * V.template selfadjointView<Eigen::Lower>() * pi;
+    mat_to_vec<is_complex>(V, out);
+  }
+
+  template <bool is_complex>
+  void PSD<is_complex>::A_inv_hessian_At(Eigen::Ref<RMatrix> out) const {
+    throw std::logic_error("The PSD cone does not implement (A H^-1 A.T) yet!");
+  }
+
+  template <bool is_complex>
+  void PSD<is_complex>::inv_hessian_vector_product(
+      const Eigen::Ref<const RVector>& v, Eigen::Ref<RVector> out) const {
+    IMatrix V(matrix_size, matrix_size);
+    vec_to_mat<is_complex>(v, V);
+    V = p * V.template selfadjointView<Eigen::Lower>() * p;
     mat_to_vec<is_complex>(V, out);
   }
 

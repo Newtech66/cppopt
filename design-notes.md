@@ -10,8 +10,11 @@ system in question is always the homogeneous self-dual embedding.
 # Steppers (symmetric and non-symmetric):
 These are the stepping strategies for solving a problem. For now, the plan is to
 support Nesterov-Todd for symmetric problems and Skajaa-Ye (with Hypatia improvements)
-for non-symmetric problems. It would be incredible for users to be able to implement
-their own steppers, which I imagine would be good for research.
+for non-symmetric problems. However, there are newer alternatives, see [1,2] for example.
+
+[1] https://arxiv.org/abs/2608.09206
+
+[2] https://arxiv.org/abs/2502.16020
 
 # Linear system solver (LSS):
 This is a class supporting 4 functions:
@@ -59,23 +62,21 @@ control over the solution method.
 
 # Logging:
 Logging is an important feature. It is nice to have a banner with the solver
-name, version, author, copyright. Then a summary of the problem parameters,
+name, version, author, copyright. ~~Then a summary of the problem parameters,
 passes applied, timing information for preprocessing. Then a table of the
-solution progress. Finally a summary of the end result. Different levels of
-verbosity should be supported. It would be nice to have colourful output.
+solution progress. Finally a summary of the end result.~~ Different levels of
+verbosity should be supported. ~~It would be nice to have colourful output.~~
 
 # Current limitations:
 - No rewriting passes.
-- LSS is very basic.
-- No iterative refinement.
+- LSS does not yet account for G=-Id and GtHG singular.
+- No iterative refinement (it was attempted but did not work well).
 - Sparsity is not exploited anywhere.
-- No logging.
 - No solver options.
-- Not clear how to add steppers beyond Nesterov-Todd and Skajaa-Ye.
 
 # Other notes:
 - For cache locality: note that the default storage order in Eigen is column-major.
-- Setting up .clang-tidy would be nice.
 - Nesterov-Todd appears to work if I scale the step by 0.9. However QICS and CVXOPT
   claim 0.99 works, yet it does not work for me always. Why?
+- Documentation is missing.
 

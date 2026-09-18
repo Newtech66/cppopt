@@ -1,8 +1,8 @@
 #ifndef NESTEROV_TODD_CONE_HEADER
 #define NESTEROV_TODD_CONE_HEADER
 
+#include "core/cone.hpp"
 #include <Eigen/Core>
-#include <core/cone.hpp>
 
 namespace sym {
   class Cone : public core::Cone {

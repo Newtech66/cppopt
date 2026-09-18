@@ -3,8 +3,10 @@
 
 #include "iterate.hpp"
 #include <Eigen/Core>
+#include <cstdint>
+#include <utility>
 
-enum class SolverState {
+enum class SolverState : std::uint8_t {
   NOT_CONVERGED,
   OPTIMAL,
   PRIMAL_INFEASIBLE,
@@ -13,10 +15,10 @@ enum class SolverState {
 };
 
 class Solution {
-  const Iterate w;
+  Iterate w;
 
 public:
-  Solution(const Iterate& w) : w(w) {};
+  Solution(Iterate w) : w(std::move(w)) {};
 
   Eigen::Vector<double, Eigen::Dynamic> primal_variables() {
     return w.x() / w.t;
