@@ -15,9 +15,9 @@ namespace sym {
     permsG.emplace_back();
     std::tie(sparseG, denseG, permsG.back()) = core::dense_sparse_decompose(
         probdesc.G(inds, Eigen::placeholders::all));
-    permsA.emplace_back();
-    std::tie(sparseA, denseA, permsA.back()) = core::dense_sparse_decompose(
-        probdesc.G(inds, Eigen::placeholders::all));
+    // permsA.emplace_back();
+    // std::tie(sparseA, denseA, permsA.back()) = core::dense_sparse_decompose(
+    //     probdesc.G(inds, Eigen::placeholders::all));
     offsets.push_back(num_variables_);
     degree_ += conedata.degree();
     num_variables_ += conedata.num_variables();
@@ -73,7 +73,7 @@ namespace sym {
     temp.resizeLike(out);
     for (int i = 0; i < cones.size(); i++) {
       cones[i]->Gt_hessian_G(temp);
-      out += (permsG[i] * temp * permsG[i].transpose()).eval();
+      out += (permsG[i].transpose() * temp * permsG[i].transpose()).eval();
     }
   }
 

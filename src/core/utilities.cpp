@@ -8,10 +8,8 @@ namespace core {
       -> std::tuple<Eigen::SparseMatrix<double>,
                     Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>,
                     Eigen::Transpositions<Eigen::Dynamic>> {
-    // first we need to analyse the columns and determine which are dense and
-    // which are sparse
-    constexpr double eps = 1e-16; // If x > eps, x is nnz
-    constexpr double frac = 0.01; // If nnz / total > frac, col is dense
+    constexpr double eps = 1e-30; // If x > eps, x is nnz
+    constexpr double frac = 0.05; // If nnz / total <= frac, col is sparse
     std::vector<int> denseInds;
     int nnz{};
     for (int j = 0; j < M.cols(); j++) {
@@ -23,7 +21,6 @@ namespace core {
         nnz += cnt;
       }
     }
-    // construct transpositions
     Eigen::Transpositions<Eigen::Dynamic> T(M.cols());
     T.setIdentity();
     int availablePos = 0;
@@ -32,6 +29,8 @@ namespace core {
       availablePos++;
     }
     M = M * T;
+    Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic> denseM =
+        M(Eigen::placeholders::all, Eigen::seqN(0, denseInds.size()));
     Eigen::SparseMatrix<double> sparseM(M.rows(), M.cols() - denseInds.size());
     sparseM.reserve(nnz);
     std::vector<Eigen::Triplet<double>> triplets;
@@ -44,8 +43,6 @@ namespace core {
     }
     sparseM.setFromTriplets(triplets.begin(), triplets.end());
     sparseM.makeCompressed();
-    Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic> denseM =
-        M(Eigen::placeholders::all, Eigen::seqN(0, denseInds.size()));
     // TODO: can we use std::move below? Will it improve performance?
     return {sparseM, denseM, T};
   }
