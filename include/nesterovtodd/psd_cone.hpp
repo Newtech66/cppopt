@@ -28,6 +28,7 @@ namespace sym {
 
     /// \brief Sparse-Hessian-Sparse product
     void StHS(Eigen::Ref<RMatrix> out) const;
+    /// \brief Generate lookup table for sparse indices
     void generate_index_lookup();
 
   public:
