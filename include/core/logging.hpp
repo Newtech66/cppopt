@@ -22,9 +22,9 @@ namespace core {
     void show_problem_summary(const ProblemDescription& probdesc);
     void show_table_header();
     void make_table_row(const Iterate& w, const ProblemMats& pmats, int degree,
-                        float ms_time);
+                        float s_time);
     void show_solution_summary(const Iterate& w, const ProblemMats& pmats,
-                               const SolverState& state, float ms_time);
+                               const SolverState& state, float s_time);
   };
 } // namespace core
 

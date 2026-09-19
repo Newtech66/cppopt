@@ -56,32 +56,65 @@ namespace sym {
             auto [ib, jb, cb] = index_lookup[itb.row()];
             if (ia != ja) {
               if (ib != jb) {
-                auto val = pi(ia, ib) * pi(jb, ja) +
-                           (cb ? -1.0 : 1.0) * pi(ia, jb) * pi(ib, ja);
-                if (cb) {
-                  out(b, a) += ita.value() * itb.value() *
-                               (ca ? val.real() : -val.imag());
+                if (ca) {
+                  if (cb) {
+                    out(b, a) += ita.value() * itb.value() *
+                                 (pi(ib, ia).real() * pi(jb, ja).real() +
+                                  pi(ib, ia).imag() * pi(jb, ja).imag() -
+                                  pi(jb, ia).real() * pi(ib, ja).real() -
+                                  pi(jb, ia).imag() * pi(ib, ja).imag());
+                  } else {
+                    out(b, a) += ita.value() * itb.value() *
+                                 (-pi(ib, ia).imag() * pi(jb, ja).real() +
+                                  pi(ib, ia).real() * pi(jb, ja).imag() -
+                                  pi(jb, ia).imag() * pi(ib, ja).real() +
+                                  pi(jb, ia).real() * pi(ib, ja).imag());
+                  }
                 } else {
-                  out(b, a) += ita.value() * itb.value() *
-                               (ca ? val.imag() : val.real());
+                  if (cb) {
+                    out(b, a) -= ita.value() * itb.value() *
+                                 (-pi(ib, ia).imag() * pi(jb, ja).real() +
+                                  pi(ib, ia).real() * pi(jb, ja).imag() +
+                                  pi(jb, ia).imag() * pi(ib, ja).real() -
+                                  pi(jb, ia).real() * pi(ib, ja).imag());
+                  } else {
+                    out(b, a) += ita.value() * itb.value() *
+                                 (pi(ib, ia).real() * pi(jb, ja).real() +
+                                  pi(ib, ia).imag() * pi(jb, ja).imag() +
+                                  pi(jb, ia).real() * pi(ib, ja).real() +
+                                  pi(jb, ia).imag() * pi(ib, ja).imag());
+                  }
                 }
               } else {
-                auto val = pi(ia, ib) * pi(ib, ja);
-                out(b, a) += sqrt2 * ita.value() * itb.value() *
-                             (ca ? val.imag() : val.real());
+                if (ca) {
+                  out(b, a) += sqrt2 * ita.value() * itb.value() *
+                               (pi(ia, ib).imag() * pi(ja, ib).real() -
+                                pi(ia, ib).real() * pi(ja, ib).imag());
+                } else {
+                  out(b, a) += sqrt2 * ita.value() * itb.value() *
+                               (pi(ia, ib).real() * pi(ja, ib).real() +
+                                pi(ia, ib).imag() * pi(ja, ib).imag());
+                }
               }
             } else {
               if (ib != jb) {
-                auto val = pi(ia, ib) * pi(jb, ia) +
-                           (cb ? -1.0 : 1.0) * pi(ia, jb) * pi(ib, ia);
                 if (cb) {
-                  out(b, a) -= isqrt2 * ita.value() * itb.value() * val.imag();
+                  out(b, a) -= isqrt2 * ita.value() * itb.value() *
+                               (-pi(ib, ia).imag() * pi(jb, ia).real() +
+                                pi(ib, ia).real() * pi(jb, ia).imag() +
+                                pi(jb, ia).imag() * pi(ib, ia).real() -
+                                pi(jb, ia).real() * pi(ib, ia).imag());
                 } else {
-                  out(b, a) += isqrt2 * ita.value() * itb.value() * val.real();
+                  out(b, a) += isqrt2 * ita.value() * itb.value() *
+                               (pi(ia, ib).real() * pi(jb, ia).real() -
+                                pi(ia, ib).imag() * pi(jb, ia).imag() +
+                                pi(ia, jb).real() * pi(ib, ia).real() -
+                                pi(ia, jb).imag() * pi(ib, ia).imag());
                 }
               } else {
-                auto val = pi(ia, ib) * pi(ib, ia);
-                out(b, a) += ita.value() * itb.value() * val.real();
+                out(b, a) += ita.value() * itb.value() *
+                             (pi(ia, ib).real() * pi(ia, ib).real() +
+                              pi(ia, ib).imag() * pi(ia, ib).imag());
               }
             }
           }

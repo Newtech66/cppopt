@@ -41,6 +41,6 @@ namespace sym {
     // Then we update the point. Instead of adding to the iterate, we could call
     // an update_point method to implement the specialized update formulae.
     alpha = pcone.max_step_size(dw.s(), dw.z());
-    w += 0.8 * alpha * dw;
+    w += 0.9 * alpha * dw;
   }
 } // namespace sym

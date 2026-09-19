@@ -74,7 +74,7 @@ namespace core {
   }
 
   void Logger::make_table_row(const Iterate& w, const ProblemMats& pmats,
-                              int degree, float ms_time) {
+                              int degree, float s_time) {
     iter++;
     double p_obj = pmats.c.dot(w.x()) / w.t;
     double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
@@ -87,11 +87,11 @@ namespace core {
     double mu = (w.s().dot(w.z()) + w.t * w.k) / (degree + 1);
     log->info("{:>6}{:^13.3e}|{:^ 13.3e}{:^ 13.3e}|{:^ "
               "13.3e}{:^ 13.3e}{:^ 13.3e}|{:^10.2f}",
-              iter, mu, p_obj, d_obj, p_feas, d_feas, g_feas, ms_time);
+              iter, mu, p_obj, d_obj, p_feas, d_feas, g_feas, s_time);
   }
 
   void Logger::show_solution_summary(const Iterate& w, const ProblemMats& pmats,
-                                     const SolverState& state, float ms_time) {
+                                     const SolverState& state, float s_time) {
     double p_obj = pmats.c.dot(w.x()) / w.t;
     double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
     double p_feas = (pmats.A * w.x() - pmats.b * w.t).lpNorm<Eigen::Infinity>();
@@ -106,5 +106,6 @@ namespace core {
               p_obj, "primal feas.", p_feas);
     log->info("{0:>20} = {1:<20.12e}{2:>20} = {3:<20.12e}", "dual obj.", d_obj,
               "dual feas.", d_feas);
+    log->info("{0:>20} = {1:<20.3}", "solve time (s)", s_time);
   }
 } // namespace core
