@@ -66,10 +66,11 @@ namespace core {
 
   void Logger::show_table_header() {
     log->set_pattern("%v");
-    log->info("{:=^100}", "");
-    log->info("{:^6}{:^13}|{:^13}{:^13}|{:^13}{:^13}{:^13}|{:^10}", "iter",
-              "mu", "p_obj", "d_obj", "p_feas", "d_feas", "g_feas", "time (s)");
-    log->info("{:=^100}", "");
+    log->info("{:=^110}", "");
+    log->info("{:^6}{:^13}|{:^13}{:^13}{:^13}|{:^13}{:^13}{:^13}|{:^10}",
+              "iter", "mu", "p_obj", "d_obj", "gap", "p_feas", "d_feas",
+              "g_feas", "time (s)");
+    log->info("{:=^110}", "");
     log->set_pattern("%v");
   }
 
@@ -78,25 +79,27 @@ namespace core {
     iter++;
     double p_obj = pmats.c.dot(w.x()) / w.t;
     double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
-    double p_feas = (pmats.A * w.x() - pmats.b * w.t).lpNorm<Eigen::Infinity>();
-    double d_feas = (pmats.A.transpose() * w.y() + pmats.G.transpose() * w.z() +
-                     pmats.c * w.t)
+    double p_feas = (pmats.A * w.x() / w.t - pmats.b).lpNorm<Eigen::Infinity>();
+    double d_feas = (pmats.A.transpose() * w.y() / w.t +
+                     pmats.G.transpose() * w.z() / w.t + pmats.c)
                         .lpNorm<Eigen::Infinity>();
     double g_feas =
-        std::abs(pmats.c.dot(w.x()) + pmats.b.dot(w.y()) + pmats.h.dot(w.z()));
+        std::abs(pmats.c.dot(w.x()) / w.t + pmats.b.dot(w.y()) / w.t +
+                 pmats.h.dot(w.z()) / w.t);
     double mu = (w.s().dot(w.z()) + w.t * w.k) / (degree + 1);
-    log->info("{:>6}{:^13.3e}|{:^ 13.3e}{:^ 13.3e}|{:^ "
+    log->info("{:>6}{:^13.3e}|{:^ 13.3e}{:^ 13.3e}{:^ 13.3e}|{:^ "
               "13.3e}{:^ 13.3e}{:^ 13.3e}|{:^10.2f}",
-              iter, mu, p_obj, d_obj, p_feas, d_feas, g_feas, s_time);
+              iter, mu, p_obj, d_obj, d_obj - p_obj, p_feas, d_feas, g_feas,
+              s_time);
   }
 
   void Logger::show_solution_summary(const Iterate& w, const ProblemMats& pmats,
                                      const SolverState& state, float s_time) {
     double p_obj = pmats.c.dot(w.x()) / w.t;
     double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
-    double p_feas = (pmats.A * w.x() - pmats.b * w.t).lpNorm<Eigen::Infinity>();
-    double d_feas = (pmats.A.transpose() * w.y() + pmats.G.transpose() * w.z() +
-                     pmats.c * w.t)
+    double p_feas = (pmats.A * w.x() / w.t - pmats.b).lpNorm<Eigen::Infinity>();
+    double d_feas = (pmats.A.transpose() * w.y() / w.t +
+                     pmats.G.transpose() * w.z() / w.t + pmats.c)
                         .lpNorm<Eigen::Infinity>();
     log->set_pattern("%v");
     log->info("Solution summary:");

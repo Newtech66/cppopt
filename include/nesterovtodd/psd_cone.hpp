@@ -21,7 +21,7 @@ namespace sym {
     int matrix_size;
     IMatrix p, pi, R, Ri, Id;
     RVector lam, lamih;
-    RMatrix gam, denseG;
+    RMatrix chi, gam, denseG;
     Eigen::Tensor<exttype, 3> denseGtens;
     Eigen::SparseMatrix<double> sparseG;
     std::vector<std::tuple<int, int, bool>> index_lookup;

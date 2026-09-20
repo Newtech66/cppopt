@@ -24,18 +24,18 @@ namespace sym {
               if (ib != jb) {
                 out(b, a) +=
                     ita.value() * itb.value() *
-                    (pi(ia, ib) * pi(jb, ja) + pi(ia, jb) * pi(ib, ja));
+                    (pi(ib, ia) * pi(jb, ja) + pi(jb, ia) * pi(ib, ja));
               } else {
                 out(b, a) +=
-                    sqrt2 * ita.value() * itb.value() * pi(ia, ib) * pi(ib, ja);
+                    sqrt2 * ita.value() * itb.value() * pi(ib, ia) * pi(ib, ja);
               }
             } else {
               if (ib != jb) {
                 out(b, a) +=
-                    sqrt2 * ita.value() * itb.value() * pi(ia, ib) * pi(jb, ia);
+                    sqrt2 * ita.value() * itb.value() * pi(ib, ia) * pi(jb, ia);
               } else {
                 out(b, a) +=
-                    ita.value() * itb.value() * pi(ia, ib) * pi(ia, ib);
+                    ita.value() * itb.value() * pi(ib, ia) * pi(ib, ia);
               }
             }
           }
@@ -156,6 +156,7 @@ namespace sym {
     R.resizeLike(p);
     Ri.resizeLike(p);
     gam.resizeLike(p);
+    chi.resizeLike(p);
     lam.resize(matrix_size);
     lamih.resizeLike(lam);
     Id.setIdentity(matrix_size, matrix_size);
@@ -196,6 +197,11 @@ namespace sym {
         gam(i, j) = 2.0 / (lam(i) + lam(j));
       }
     }
+    for (int j = 0; j < matrix_size; j++) {
+      for (int i = j; i < matrix_size; i++) {
+        chi(i, j) = lamih(i) * lamih(j);
+      }
+    }
   }
 
   template <bool is_complex>
@@ -214,8 +220,8 @@ namespace sym {
                                 .contract(Tpi, prod_dims)
                                 .shuffle(std::array<Eigen::Index, 3>{0, 2, 1}),
                             HD);
-    out(inds1, inds1) = denseG.transpose() * HD;
-    out(inds2, inds1) = sparseG.transpose() * HD;
+    out(inds1, inds1).noalias() = denseG.transpose() * HD;
+    out(inds2, inds1).noalias() = sparseG.transpose() * HD;
     StHS(out(inds2, inds2));
     // TODO: can this line be removed?
     out = out.selfadjointView<Eigen::Lower>();
@@ -227,8 +233,8 @@ namespace sym {
                                           Eigen::Ref<RVector> out) const {
     IMatrix V(matrix_size, matrix_size);
     vec_to_mat<is_complex>(v, V);
-    V = pi * V.template selfadjointView<Eigen::Lower>() * pi;
-    mat_to_vec<is_complex>(V, out);
+    mat_to_vec<is_complex>(pi * V.template selfadjointView<Eigen::Lower>() * pi,
+                           out);
   }
 
   template <bool is_complex>
@@ -241,8 +247,8 @@ namespace sym {
       const Eigen::Ref<const RVector>& v, Eigen::Ref<RVector> out) const {
     IMatrix V(matrix_size, matrix_size);
     vec_to_mat<is_complex>(v, V);
-    V = p * V.template selfadjointView<Eigen::Lower>() * p;
-    mat_to_vec<is_complex>(V, out);
+    mat_to_vec<is_complex>(p * V.template selfadjointView<Eigen::Lower>() * p,
+                           out);
   }
 
   template <bool is_complex> double PSD<is_complex>::lam_squared_norm() const {
@@ -259,14 +265,14 @@ namespace sym {
     vec_to_mat<is_complex>(ds, dS);
     vec_to_mat<is_complex>(dz, dZ);
     Eigen::SelfAdjointEigenSolver<IMatrix> saes;
-    temp.noalias() = lamih.asDiagonal() * Ri *
-                     dS.template selfadjointView<Eigen::Lower>() *
-                     Ri.adjoint() * lamih.asDiagonal();
+    temp.noalias() =
+        Ri * dS.template selfadjointView<Eigen::Lower>() * Ri.adjoint();
+    temp.template triangularView<Eigen::Lower>() = temp.cwiseProduct(chi);
     saes.compute(temp, Eigen::EigenvaluesOnly);
     double y_rho = saes.eigenvalues()[0];
-    temp.noalias() = lamih.asDiagonal() * R.adjoint() *
-                     dZ.template selfadjointView<Eigen::Lower>() * R *
-                     lamih.asDiagonal();
+    temp.noalias() =
+        R.adjoint() * dZ.template selfadjointView<Eigen::Lower>() * R;
+    temp.template triangularView<Eigen::Lower>() = temp.cwiseProduct(chi);
     saes.compute(temp, Eigen::EigenvaluesOnly);
     double y_sig = saes.eigenvalues()[0];
     return 1 / std::max({0.0, -y_rho, -y_sig});

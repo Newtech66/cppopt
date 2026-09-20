@@ -22,8 +22,11 @@ std::istream& operator>>(std::istream& is, MatrixBase<Derived>& m) {
   return is;
 }
 
-int main() {
-  std::ifstream in("../../internal/data-files/input2.in");
+int main(int argc, char* argv[]) {
+  if (argc != 2) {
+    throw std::runtime_error("Usage: ./example_9 /path/to/file");
+  }
+  std::ifstream in(argv[1]);
   if (!in) {
     throw std::runtime_error("File could not be found!");
   }
@@ -48,7 +51,7 @@ int main() {
   in >> Gf;
   in >> hf;
   for (int i = 0, k = 0; i < data[0].second; i++) {
-    for (int j = 0; j < data[0].second; j++, k++) {
+    for (int j = 0; j < data[0].second; j++, k+=2) {
       if (i < j) {
         continue;
       }
@@ -63,15 +66,13 @@ int main() {
       }
     }
   }
-  for (int i = 0, k = 0; i < data[0].second; i++) {
-    for (int j = 0; j < data[0].second; j++, k++) {
+  for (int i = 0, k = 1; i < data[0].second; i++) {
+    for (int j = 0; j < data[0].second; j++, k+=2) {
       if (i < j) {
         continue;
       }
       if (i == j) {
-        pd.G(2 * data[0].second * j - j * j, placeholders::all) =
-            Gf(k, placeholders::all);
-        pd.h(2 * data[0].second * j - j * j) = hf(k);
+
       } else {
         pd.G(2 * data[0].second * j - j * j + 2 * (i - j), placeholders::all) =
             std::sqrt(2) * Gf(k, placeholders::all);
