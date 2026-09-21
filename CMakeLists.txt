@@ -16,7 +16,7 @@ target_link_libraries(cppopt_sym
     Eigen3::Eigen
     BLAS::BLAS
     LAPACK::LAPACK
-#    OpenMP::OpenMP_CXX
+    OpenMP::OpenMP_CXX
   PRIVATE
     spdlog::spdlog
 )
