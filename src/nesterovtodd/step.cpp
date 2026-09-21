@@ -9,7 +9,7 @@ namespace sym {
     PrimalDualVars b1(n_primal, n_lincon, n_conic),
         b2(n_primal, n_lincon, n_conic);
     pcone.set_point(w.s(), w.z());
-    lss.set_point(pcone, pmats.A);
+    lss.set_point(pcone, pmats);
     double mu = (pcone.lam_squared_norm() + w.k * w.t) / (pcone.degree() + 1);
     // We can precompute the 3x3 system with (c, b, Hh).
     r.x() = pmats.c;

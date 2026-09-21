@@ -3,6 +3,7 @@
 
 #include "cone.hpp"
 #include "core/problem_description.hpp"
+#include "core/utilities.hpp"
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
 #include <vector>
@@ -16,9 +17,8 @@ namespace sym {
   private:
     std::vector<std::unique_ptr<Cone>> cones;
     std::vector<int> offsets;
-    std::vector<Eigen::Transpositions<Eigen::Dynamic>> permsG, permsA;
-    Matrix denseG, denseA;
-    SpMatrix sparseG, sparseA;
+    core::SparseDenseDecomposition tempG, tempAt;
+    std::vector<Eigen::Transpositions<Eigen::Dynamic>> permsG, permsAt;
 
     template <typename T>
     void process_cone(const T& conedata, const ProblemDescription& probdesc);

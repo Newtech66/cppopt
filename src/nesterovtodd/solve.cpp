@@ -2,6 +2,7 @@
 #include "core/logging.hpp"
 #include "core/lss.hpp"
 #include "core/problem_mats.hpp"
+#include "core/utilities.hpp"
 #include "nesterovtodd/product_cone.hpp"
 #include "nesterovtodd/step.hpp"
 #include <Eigen/Core>
@@ -13,15 +14,22 @@ namespace sym {
   void update_status(const Iterate& w, const ProblemMats& pmats,
                      SolverState& state) {
     const double eps_g = 1e-8, eps_f = 1e-8, eps_i = 1e-12, eps_ip = 1e-13;
-    double q1 = 0.0, q2 = 0.0, q3 = 0.0;
-    double q4n = 0.0, q5n = 0.0, q6n = 0.0;
+    double q1{}, q2{}, q3{}, q4n{}, q5n{}, q6n{};
+    Eigen::Vector<double, Eigen::Dynamic> q4(w.x().size());
+    Eigen::Vector<double, Eigen::Dynamic> q5(w.y().size());
+    Eigen::Vector<double, Eigen::Dynamic> q6(w.z().size());
     q1 = w.s().dot(w.z());
     q2 = pmats.c.dot(w.x());
     q3 = pmats.b.dot(w.y()) + pmats.h.dot(w.z());
-    Eigen::Vector<double, Eigen::Dynamic> q4 =
-        pmats.A.transpose() * w.y() + pmats.G.transpose() * w.z();
-    Eigen::Vector<double, Eigen::Dynamic> q5 = pmats.A * w.x();
-    Eigen::Vector<double, Eigen::Dynamic> q6 = pmats.G * w.x() + w.s();
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddAt, w.y(), false, 1.0, 0.0, q4);
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddG, w.z(), true, 1.0, 1.0, q4);
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddAt, w.x(), true, 1.0, 0.0, q5);
+    q6 = w.s();
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddG, w.x(), false, 1.0, 1.0, q6);
     q4n = q4.lpNorm<Eigen::Infinity>();
     q5n = (q5.size() ? q5.lpNorm<Eigen::Infinity>() : 0.0);
     q6n = q6.lpNorm<Eigen::Infinity>();

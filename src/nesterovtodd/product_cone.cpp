@@ -6,18 +6,20 @@
 #include "nesterovtodd/psd_cone.hpp"
 #include <Eigen/Core>
 #include <algorithm>
+#include <iostream>
 
 namespace sym {
   template <typename T>
   void ProductCone::process_cone(const T& conedata,
                                  const ProblemDescription& probdesc) {
     auto inds = Eigen::seqN(num_variables_, conedata.num_variables());
-    permsG.emplace_back();
-    std::tie(sparseG, denseG, permsG.back()) = core::dense_sparse_decompose(
+    tempG = core::sparse_dense_decompose(
         probdesc.G(inds, Eigen::placeholders::all));
-    // permsA.emplace_back();
-    // std::tie(sparseA, denseA, permsA.back()) = core::dense_sparse_decompose(
-    //     probdesc.G(inds, Eigen::placeholders::all));
+    std::cout << "Transposition matrix:\n" << Eigen::PermutationMatrix<Eigen::Dynamic>(tempG.perm).toDenseMatrix() << "\n";
+    permsG.push_back(tempG.perm);
+    // tempAt = core::sparse_dense_decompose(
+    //     probdesc.A(inds, Eigen::placeholders::all).transpose());
+    // permsAt.push_back(tempAt.perm);
     offsets.push_back(num_variables_);
     degree_ += conedata.degree();
     num_variables_ += conedata.num_variables();
@@ -32,10 +34,10 @@ namespace sym {
         process_cone(conedata, probdesc);
         if (conedata.is_complex) {
           cones.emplace_back(
-              std::make_unique<PSD<true>>(conedata, denseG, sparseG));
+              std::make_unique<PSD<true>>(conedata, tempG.dense, tempG.sparse));
         } else {
-          cones.emplace_back(
-              std::make_unique<PSD<false>>(conedata, denseG, sparseG));
+          cones.emplace_back(std::make_unique<PSD<false>>(conedata, tempG.dense,
+                                                          tempG.sparse));
         }
         break;
       }
@@ -69,6 +71,7 @@ namespace sym {
   }
 
   void ProductCone::Gt_hessian_G(Eigen::Ref<Matrix> out) const {
+    out.setZero();
     Matrix temp;
     temp.resizeLike(out);
     for (int i = 0; i < cones.size(); i++) {
@@ -90,7 +93,7 @@ namespace sym {
     temp.resizeLike(out);
     for (int i = 0; i < cones.size(); i++) {
       cones[i]->A_inv_hessian_At(temp);
-      out += (permsG[i] * temp * permsG[i].transpose()).eval();
+      out += (permsAt[i].transpose() * temp * permsG[i].transpose()).eval();
     }
   }
 

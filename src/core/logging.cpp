@@ -1,5 +1,6 @@
 #include "core/logging.hpp"
 #include "core/solution.hpp"
+#include "core/utilities.hpp"
 #include <Eigen/Core>
 #include <chrono>
 #include <memory>
@@ -79,13 +80,20 @@ namespace core {
     iter++;
     double p_obj = pmats.c.dot(w.x()) / w.t;
     double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
-    double p_feas = (pmats.A * w.x() / w.t - pmats.b).lpNorm<Eigen::Infinity>();
-    double d_feas = (pmats.A.transpose() * w.y() / w.t +
-                     pmats.G.transpose() * w.z() / w.t + pmats.c)
-                        .lpNorm<Eigen::Infinity>();
-    double g_feas =
-        std::abs(pmats.c.dot(w.x()) / w.t + pmats.b.dot(w.y()) / w.t +
-                 pmats.h.dot(w.z()) / w.t);
+    temp.conservativeResizeLike(pmats.b);
+    temp = -pmats.b;
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddAt, w.x(), true, 1 / w.t, 1.0, temp);
+    double p_feas = temp.lpNorm<Eigen::Infinity>();
+    temp.conservativeResizeLike(pmats.c);
+    temp = pmats.c;
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddAt, w.y(), false, 1 / w.t, 1.0, temp);
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddG, w.z(), true, 1 / w.t, 1.0, temp);
+    double d_feas = temp.lpNorm<Eigen::Infinity>();
+    double g_feas = std::abs(
+        (pmats.c.dot(w.x()) + pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t);
     double mu = (w.s().dot(w.z()) + w.t * w.k) / (degree + 1);
     log->info("{:>6}{:^13.3e}|{:^ 13.3e}{:^ 13.3e}{:^ 13.3e}|{:^ "
               "13.3e}{:^ 13.3e}{:^ 13.3e}|{:^10.2f}",
@@ -97,10 +105,18 @@ namespace core {
                                      const SolverState& state, float s_time) {
     double p_obj = pmats.c.dot(w.x()) / w.t;
     double d_obj = -(pmats.b.dot(w.y()) + pmats.h.dot(w.z())) / w.t;
-    double p_feas = (pmats.A * w.x() / w.t - pmats.b).lpNorm<Eigen::Infinity>();
-    double d_feas = (pmats.A.transpose() * w.y() / w.t +
-                     pmats.G.transpose() * w.z() / w.t + pmats.c)
-                        .lpNorm<Eigen::Infinity>();
+    temp.conservativeResizeLike(pmats.b);
+    temp = -pmats.b;
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddAt, w.x(), true, 1 / w.t, 1.0, temp);
+    double p_feas = temp.lpNorm<Eigen::Infinity>();
+    temp.conservativeResizeLike(pmats.c);
+    temp = pmats.c;
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddAt, w.y(), false, 1 / w.t, 1.0, temp);
+    core::sparse_dense_prod<Eigen::Vector<double, Eigen::Dynamic>>(
+        pmats.sddG, w.z(), true, 1 / w.t, 1.0, temp);
+    double d_feas = temp.lpNorm<Eigen::Infinity>();
     log->set_pattern("%v");
     log->info("Solution summary:");
     log->info("{0:>20} = {1}{2:>20} = {3:<20}", "sol. status",

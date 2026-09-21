@@ -2,6 +2,8 @@
 #define LSS_LSS_BASIC_HEADER
 
 #include "cone.hpp"
+#include "core/problem_description.hpp"
+#include "core/utilities.hpp"
 #include "iterate.hpp"
 #include "primal_dual_vars.hpp"
 #include "problem_mats.hpp"
@@ -14,20 +16,23 @@ namespace core {
     using Vector = Eigen::Vector<double, Eigen::Dynamic>;
 
   private:
-    Matrix GtHG, AGtHGiAt;
+    Vector temp;
+    Matrix GtHG, GtHGiAt, AGtHGiAt;
     Eigen::LDLT<Matrix> GtHGi, AGtHGiAti;
 
   public:
     LSS(int n_primal, int n_lincon, int n_conic) {
       GtHG.resize(n_primal, n_primal);
       AGtHGiAt.resize(n_lincon, n_lincon);
+      GtHGiAt.resize(n_primal, n_lincon);
     }
 
-    void set_point(const Cone& cone, const Eigen::Ref<const Matrix>& A) {
-      GtHG.setZero();
+    void set_point(const Cone& cone, const ProblemMats& pmats) {
       cone.Gt_hessian_G(GtHG);
       GtHGi.compute(GtHG);
-      AGtHGiAt.noalias() = A * GtHGi.solve(A.transpose());
+      GtHGiAt = GtHGi.solve(pmats.At);
+      core::sparse_dense_prod<Matrix>(pmats.sddAt, GtHGiAt, true, 1.0, 0.0,
+                                      AGtHGiAt);
       AGtHGiAti.compute(AGtHGiAt);
     }
 
@@ -39,7 +44,7 @@ namespace core {
     void solve_3_by_3(
         const ProblemMats& pmats, const Cone& cone, const Iterate& r,
         const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& Hrz,
-        PrimalDualVars& out) const;
+        PrimalDualVars& out);
   };
 } // namespace core
 #endif /*LSS_LSS_BASIC_HEADER*/

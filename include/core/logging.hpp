@@ -5,12 +5,14 @@
 #include "iterate.hpp"
 #include "problem_description.hpp"
 #include "problem_mats.hpp"
+#include <Eigen/Core>
 #include <memory>
 #include <spdlog/logger.h>
 
 namespace core {
   struct Logger {
   private:
+    Eigen::Vector<double, Eigen::Dynamic> temp;
     std::shared_ptr<spdlog::logger> log;
     int iter = 0;
 
