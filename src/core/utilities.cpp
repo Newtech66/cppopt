@@ -7,7 +7,7 @@ namespace core {
       Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic> M)
       -> SparseDenseDecomposition {
     constexpr double eps = 1e-30; // If x > eps, x is nnz
-    constexpr double frac = 0.01; // If nnz / total <= frac, col is sparse
+    constexpr double frac = 0.05; // If nnz / total <= frac, col is sparse
     std::vector<int> denseInds;
     int nnz{};
     for (int j = 0; j < M.cols(); j++) {
@@ -56,7 +56,7 @@ namespace core {
       // = alpha * M' * P^-1 * w + beta * v
       // [D S] * [w1] = D * w1 + S * w2
       //         [w2]
-      T temp = M.perm.transpose() * w;
+      T temp = M.perm * w;
       v *= beta;
       v.noalias() += alpha * M.dense * temp(inds1, Eigen::placeholders::all);
       v.noalias() += alpha * M.sparse * temp(inds2, Eigen::placeholders::all);

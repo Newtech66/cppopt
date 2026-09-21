@@ -6,7 +6,6 @@
 #include "nesterovtodd/psd_cone.hpp"
 #include <Eigen/Core>
 #include <algorithm>
-#include <iostream>
 
 namespace sym {
   template <typename T>
@@ -15,7 +14,6 @@ namespace sym {
     auto inds = Eigen::seqN(num_variables_, conedata.num_variables());
     tempG = core::sparse_dense_decompose(
         probdesc.G(inds, Eigen::placeholders::all));
-    std::cout << "Transposition matrix:\n" << Eigen::PermutationMatrix<Eigen::Dynamic>(tempG.perm).toDenseMatrix() << "\n";
     permsG.push_back(tempG.perm);
     // tempAt = core::sparse_dense_decompose(
     //     probdesc.A(inds, Eigen::placeholders::all).transpose());
