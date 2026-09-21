@@ -5,15 +5,17 @@
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 #include <Eigen/SparseCore>
+#include <complex>
 
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
 constexpr double isqrt2 = 0.70710678118654752440084436210484903928;
 
 namespace sym {
   template <> void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
+    out.triangularView<Eigen::Lower>().setZero();
+#pragma omp parallel for collapse(2)
     for (int a = 0; a < sparseG.outerSize(); a++) {
       for (int b = a; b < sparseG.outerSize(); b++) {
-        out(b, a) = 0.0;
         for (Eigen::SparseMatrix<double>::InnerIterator ita(sparseG, a); ita;
              ++ita) {
           auto [ia, ja, _] = index_lookup[ita.row()];
@@ -45,9 +47,10 @@ namespace sym {
   }
 
   template <> void PSD<true>::StHS(Eigen::Ref<RMatrix> out) const {
+    out.triangularView<Eigen::Lower>().setZero();
+#pragma omp parallel for collapse(2)
     for (int a = 0; a < sparseG.outerSize(); a++) {
       for (int b = a; b < sparseG.outerSize(); b++) {
-        out(b, a) = 0.0;
         for (Eigen::SparseMatrix<double>::InnerIterator ita(sparseG, a); ita;
              ++ita) {
           auto [ia, ja, ca] = index_lookup[ita.row()];
@@ -223,7 +226,6 @@ namespace sym {
     out(inds1, inds1).noalias() = denseG.transpose() * HD;
     out(inds2, inds1).noalias() = sparseG.transpose() * HD;
     StHS(out(inds2, inds2));
-    // TODO: can this line be removed?
     out = out.selfadjointView<Eigen::Lower>();
   }
 

@@ -6,7 +6,9 @@
 #include <Eigen/Core>
 #include <Eigen/SparseCore>
 #include <contrib/Eigen/Tensor>
+#include <tuple>
 #include <type_traits>
+#include <vector>
 
 namespace sym {
   template <bool is_complex> class PSD final : public Cone {

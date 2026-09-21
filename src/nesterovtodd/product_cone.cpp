@@ -69,7 +69,7 @@ namespace sym {
   }
 
   void ProductCone::Gt_hessian_G(Eigen::Ref<Matrix> out) const {
-    out.setZero();
+    out.triangularView<Eigen::Lower>().setZero();
     Matrix temp;
     temp.resizeLike(out);
     for (int i = 0; i < cones.size(); i++) {

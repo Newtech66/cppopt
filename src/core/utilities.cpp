@@ -1,5 +1,6 @@
 #include "core/utilities.hpp"
 #include <Eigen/Core>
+#include <iostream>
 #include <vector>
 
 namespace core {
@@ -41,6 +42,9 @@ namespace core {
     }
     sparseM.setFromTriplets(triplets.begin(), triplets.end());
     sparseM.makeCompressed();
+    std::cout << "Sparse cols (nnz) = " << M.cols() - denseInds.size() << " ("
+              << sparseM.nonZeros() << ") in " << M.rows() << " x " << M.cols()
+              << " matrix.\n";
     return SparseDenseDecomposition{sparseM, denseM, T};
   }
 

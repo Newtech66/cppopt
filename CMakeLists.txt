@@ -5,9 +5,7 @@ find_package(Eigen3 REQUIRED NO_MODULE)
 find_package(spdlog REQUIRED)
 find_package(BLAS REQUIRED)
 find_package(LAPACK REQUIRED)
-
-set(CMAKE_CXX_FLAGS_DEBUG "-g -O3 -march=native")
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG -march=native")
+find_package(OpenMP REQUIRED)
 
 option(BUILD_TESTS "Build the tests directory" ON)
 
@@ -18,7 +16,7 @@ target_link_libraries(cppopt_sym
     Eigen3::Eigen
     BLAS::BLAS
     LAPACK::LAPACK
-    -llapacke
+#    OpenMP::OpenMP_CXX
   PRIVATE
     spdlog::spdlog
 )
@@ -27,6 +25,12 @@ target_compile_definitions(cppopt_sym
     "EIGEN_NO_AUTOMATIC_RESIZING"
     "EIGEN_USE_BLAS"
     "EIGEN_USE_LAPACKE"
+)
+target_compile_options(cppopt_sym
+  PUBLIC "-ggdb" "-O3" "-DNDEBUG" "-march=native"
+)
+target_link_options(cppopt_sym
+  PUBLIC "-llapacke"
 )
 
 add_subdirectory(include)

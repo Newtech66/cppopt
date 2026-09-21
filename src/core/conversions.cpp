@@ -68,7 +68,7 @@ void vec_to_mat<true>(const Ref<const Vector<double, Dynamic>>& vec,
                       Ref<Matrix<std::complex<double>, Dynamic, Dynamic>> out) {
   int N1 = out.rows(); //< Matrix size
   for (int j = 0; j < N1; j++) {
-    out(j, j) = std::complex(vec(2 * N1 * j - j * j), 0.0);
+    out(j, j) = std::complex(vec(2 * N1 * j - j * j));
     for (int i = j + 1; i < N1; i++) {
       out(i, j) =
           std::complex(isqrt2 * vec(2 * N1 * j - j * j + 2 * (i - j) - 1),
@@ -104,7 +104,7 @@ void mat_to_tens<true>(const Ref<const Matrix<double, Dynamic, Dynamic>>& M,
             std::complex(isqrt2 * M(2 * N1 * i - i * i + 2 * (j - i) - 1, k),
                          -isqrt2 * M(2 * N1 * i - i * i + 2 * (j - i), k));
       }
-      out(j, j, k) = std::complex(M(2 * N1 * j - j * j, k), 0.0);
+      out(j, j, k) = std::complex(M(2 * N1 * j - j * j, k));
       for (int i = j + 1; i < N1; i++) {
         out(i, j, k) =
             std::complex(isqrt2 * M(2 * N1 * j - j * j + 2 * (i - j) - 1, k),
