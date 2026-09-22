@@ -20,7 +20,7 @@ using namespace Eigen;
 int main() {
   ProblemDescription pd(3, 1, 3);
   pd.c << 1, 0, 0;
-  pd.A(0, 1) = 1;
+  pd.A(0, 2) = 1;
   pd.b.setOnes();
   pd.add_psd(2, false);
   sym::solve(pd);

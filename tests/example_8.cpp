@@ -24,18 +24,18 @@ int main() {
   v.setRandom();
   C = v.asDiagonal() * (MatrixXcd::Identity(n, n) - U * U.adjoint()) *
       v.asDiagonal();
-  mat_to_vec<true>(C, pd.c);
-  pd.A(0, 0) = pd.A(1, 9) = pd.A(2, 16) = pd.A(3, 21) = pd.A(4, 24) = 1;
+  m2v<true>(C, pd.c);
+  pd.A.diagonal().setConstant(1);
   pd.b << 1, 1, 1, 1, 1;
   pd.add_psd(5, true);
-  std::cout << "C:\n" << C << std::endl;
-  std::cout << "c:\n" << pd.c << std::endl;
-  std::cout << "A:\n" << pd.A << std::endl;
-  std::cout << "b:\n" << pd.b << std::endl;
+  std::cout << "C:\n" << C << '\n';
+  std::cout << "c:\n" << pd.c << '\n';
+  std::cout << "A:\n" << pd.A << '\n';
+  std::cout << "b:\n" << pd.b << '\n';
   Solution sol = sym::solve(pd);
   MatrixXcd X_opt(5, 5);
-  vec_to_mat<true>(sol.primal_variables(), X_opt);
+  v2m<true>(sol.primal_variables(), X_opt);
   X_opt = X_opt.selfadjointView<Eigen::Lower>();
   std::cout << "The optimal matrix is:\n";
-  std::cout << X_opt << std::endl;
+  std::cout << X_opt << '\n';
 }
