@@ -200,11 +200,7 @@ namespace sym {
         gam(i, j) = 2.0 / (lam(i) + lam(j));
       }
     }
-    for (int j = 0; j < matrix_size; j++) {
-      for (int i = j; i < matrix_size; i++) {
-        chi(i, j) = lamih(i) * lamih(j);
-      }
-    }
+    chi.triangularView<Eigen::Lower>() = lamih * lamih.transpose();
   }
 
   template <bool is_complex>
