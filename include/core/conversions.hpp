@@ -10,28 +10,26 @@
 ///
 /// Only the lower half of the matrix is written to.
 template <bool is_complex>
-void vec_to_mat(
-    const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& vec,
-    Eigen::Ref<Eigen::Matrix<
-        std::conditional_t<is_complex, std::complex<double>, double>,
-        Eigen::Dynamic, Eigen::Dynamic>>
-        out);
+void v2m(const Eigen::Ref<const Eigen::Vector<double, Eigen::Dynamic>>& vec,
+         Eigen::Ref<Eigen::Matrix<
+             std::conditional_t<is_complex, std::complex<double>, double>,
+             Eigen::Dynamic, Eigen::Dynamic>>
+             out);
 /// \brief Convert from a symmetric/Hermitian matrix to a compressed vector
 /// representation.
 ///
 /// Only the lower half of the matrix is read.
 template <bool is_complex>
-void mat_to_vec(
-    const Eigen::Ref<const Eigen::Matrix<
-        std::conditional_t<is_complex, std::complex<double>, double>,
-        Eigen::Dynamic, Eigen::Dynamic>>& mat,
-    Eigen::Ref<Eigen::Vector<double, Eigen::Dynamic>> out);
+void m2v(const Eigen::Ref<const Eigen::Matrix<
+             std::conditional_t<is_complex, std::complex<double>, double>,
+             Eigen::Dynamic, Eigen::Dynamic>>& mat,
+         Eigen::Ref<Eigen::Vector<double, Eigen::Dynamic>> out);
 /// \brief Apply `vec_to_mat()` on each column of a matrix to generate a batch
 /// of symmetric/Hermitian matrices. The batch index is the last index.
 ///
 /// The full tensor is written to.
 template <bool is_complex>
-void mat_to_tens(
+void m2t(
     const Eigen::Ref<
         const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>>& M,
     Eigen::Tensor<std::conditional_t<is_complex, std::complex<double>, double>,
@@ -42,7 +40,7 @@ void mat_to_tens(
 ///
 /// Only the lower half of each matrix is read.
 template <bool is_complex>
-void tens_to_mat(
+void t2m(
     const Eigen::TensorRef<const Eigen::Tensor<
         std::conditional_t<is_complex, std::complex<double>, double>, 3>>& T,
     Eigen::Ref<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>> out);
