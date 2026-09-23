@@ -21,11 +21,12 @@ namespace sym {
 
   private:
     int matrix_size;
-    IMatrix p, pi, R, Ri, Id;
-    RVector lam, lamih;
+    double lamSquaredNorm;
+    IMatrix p, pi, R, Ri;
+    RVector lamih;
     RMatrix chi, gam, denseG;
     Eigen::Tensor<exttype, 3> denseGtens;
-    Eigen::SparseMatrix<double> sparseG;
+    Eigen::SparseMatrix<double> sparseG, gu;
     std::vector<std::tuple<int, int, bool>> index_lookup;
 
     /// \brief Sparse-Hessian-Sparse product

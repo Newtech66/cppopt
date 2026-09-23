@@ -50,33 +50,32 @@ int main(int argc, char* argv[]) {
   VectorXd hf(2 * data[0].second * data[0].second);
   in >> Gf;
   in >> hf;
+  int N1 = data[0].second;
   for (int i = 0, k = 0; i < data[0].second; i++) {
-    for (int j = 0; j < data[0].second; j++, k+=2) {
+    for (int j = 0; j < data[0].second; j++, k += 2) {
       if (i < j) {
         continue;
       }
       if (i == j) {
-        pd.G(2 * data[0].second * j - j * j, placeholders::all) =
-            Gf(k, placeholders::all);
-        pd.h(2 * data[0].second * j - j * j) = hf(k);
+        pd.G(j, placeholders::all) = Gf(k, placeholders::all);
+        pd.h(j) = hf(k);
       } else {
-        pd.G(2 * data[0].second * j - j * j + 2 * (i - j) - 1,
+        pd.G(N1 + 2 * (N1 * j - j * (j + 1) / 2 + i - j - 1),
              placeholders::all) = std::sqrt(2) * Gf(k, placeholders::all);
-        pd.h(2 * data[0].second * j - j * j + 2 * (i - j) - 1) = hf(k);
+        pd.h(N1 + 2 * (N1 * j - j * (j + 1) / 2 + i - j - 1)) = hf(k);
       }
     }
   }
   for (int i = 0, k = 1; i < data[0].second; i++) {
-    for (int j = 0; j < data[0].second; j++, k+=2) {
+    for (int j = 0; j < data[0].second; j++, k += 2) {
       if (i < j) {
         continue;
       }
       if (i == j) {
-
       } else {
-        pd.G(2 * data[0].second * j - j * j + 2 * (i - j), placeholders::all) =
-            std::sqrt(2) * Gf(k, placeholders::all);
-        pd.h(2 * data[0].second * j - j * j + 2 * (i - j)) = hf(k);
+        pd.G(N1 + 2 * (N1 * j - j * (j + 1) / 2 + i - j - 1) + 1,
+             placeholders::all) = std::sqrt(2) * Gf(k, placeholders::all);
+        pd.h(N1 + 2 * (N1 * j - j * (j + 1) / 2 + i - j - 1) + 1) = hf(k);
       }
     }
   }

@@ -6,13 +6,15 @@
 #include <Eigen/SVD>
 #include <Eigen/SparseCore>
 #include <complex>
+#include <iostream>
 
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
 constexpr double isqrt2 = 0.70710678118654752440084436210484903928;
 
 namespace sym {
   template <> void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
-    out.triangularView<Eigen::Lower>().setZero();
+    // i == j, k == l
+    out = gu.transpose() * pi.cwiseAbs2() * gu;
 #pragma omp parallel for collapse(2)
     for (int a = 0; a < sparseG.outerSize(); a++) {
       for (int b = a; b < sparseG.outerSize(); b++) {
@@ -35,9 +37,6 @@ namespace sym {
               if (ib != jb) {
                 out(b, a) +=
                     sqrt2 * ita.value() * itb.value() * pi(ib, ia) * pi(jb, ia);
-              } else {
-                out(b, a) +=
-                    ita.value() * itb.value() * pi(ib, ia) * pi(ib, ia);
               }
             }
           }
@@ -47,7 +46,7 @@ namespace sym {
   }
 
   template <> void PSD<true>::StHS(Eigen::Ref<RMatrix> out) const {
-    out.triangularView<Eigen::Lower>().setZero();
+    out = gu.transpose() * pi.cwiseAbs2() * gu;
 #pragma omp parallel for collapse(2)
     for (int a = 0; a < sparseG.outerSize(); a++) {
       for (int b = a; b < sparseG.outerSize(); b++) {
@@ -114,10 +113,6 @@ namespace sym {
                                 pi(ia, jb).real() * pi(ib, ia).real() -
                                 pi(ia, jb).imag() * pi(ib, ia).imag());
                 }
-              } else {
-                out(b, a) += ita.value() * itb.value() *
-                             (pi(ia, ib).real() * pi(ia, ib).real() +
-                              pi(ia, ib).imag() * pi(ia, ib).imag());
               }
             }
           }
@@ -128,9 +123,11 @@ namespace sym {
 
   template <bool is_complex> void PSD<is_complex>::generate_index_lookup() {
     index_lookup.reserve(num_variables_);
+    for (int j = 0; j < matrix_size; j++) {
+      index_lookup.emplace_back(j, j, false);
+    }
     if constexpr (is_complex) {
       for (int j = 0; j < matrix_size; j++) {
-        index_lookup.emplace_back(j, j, false);
         for (int i = j + 1; i < matrix_size; i++) {
           index_lookup.emplace_back(i, j, false);
           index_lookup.emplace_back(i, j, true);
@@ -138,7 +135,7 @@ namespace sym {
       }
     } else {
       for (int j = 0; j < matrix_size; j++) {
-        for (int i = j; i < matrix_size; i++) {
+        for (int i = j + 1; i < matrix_size; i++) {
           index_lookup.emplace_back(i, j, false);
         }
       }
@@ -153,24 +150,29 @@ namespace sym {
     degree_ = data.degree();
     num_variables_ = data.num_variables();
     denseGtens.resize(matrix_size, matrix_size, denseG.cols());
-    mat_to_tens<is_complex>(denseG, denseGtens);
+    m2t<is_complex>(denseG, denseGtens);
     p.resize(matrix_size, matrix_size);
     pi.resizeLike(p);
     R.resizeLike(p);
     Ri.resizeLike(p);
     gam.resizeLike(p);
     chi.resizeLike(p);
-    lam.resize(matrix_size);
-    lamih.resizeLike(lam);
-    Id.setIdentity(matrix_size, matrix_size);
+    lamih.resize(matrix_size);
+    gu.resize(matrix_size, sparseG.cols());
+    // gl.resize(sparseG.rows() - matrix_size, sparseG.cols());
+    gu = sparseG.topRows(matrix_size);
+    // gl = sparseG.bottomRows(num_variables_ - matrix_size);
     generate_index_lookup();
+    // std::cout << "sparseG:\n" << sparseG << "\n";
+    // std::cout << "gu:\n" << gu << "\n";
+    // std::cout << "gl:\n" << gl << "\n";
   }
 
   template <bool is_complex>
   void PSD<is_complex>::default_point(Eigen::Ref<RVector> s,
                                       Eigen::Ref<RVector> z) const {
-    mat_to_vec<is_complex>(Id, s);
-    mat_to_vec<is_complex>(Id, z);
+    m2v<is_complex>(IMatrix::Identity(matrix_size, matrix_size), s);
+    m2v<is_complex>(IMatrix::Identity(matrix_size, matrix_size), z);
   }
 
   template <bool is_complex>
@@ -179,8 +181,8 @@ namespace sym {
     IMatrix S(matrix_size, matrix_size);
     IMatrix Z(matrix_size, matrix_size);
     IMatrix UZ(matrix_size, matrix_size);
-    vec_to_mat<is_complex>(s, S);
-    vec_to_mat<is_complex>(z, Z);
+    v2m<is_complex>(s, S);
+    v2m<is_complex>(z, Z);
     Eigen::LLT<IMatrix> cholS, cholZ;
     cholS.compute(S);
     cholZ.compute(Z);
@@ -188,11 +190,13 @@ namespace sym {
     UZ = cholZ.matrixL().adjoint();
     UZ = UZ * cholS.matrixL();
     svd.compute(UZ);
-    lam = svd.singularValues();
+    RVector lam = svd.singularValues();
+    lamSquaredNorm = lam.squaredNorm();
     lamih = lam.cwiseInverse().cwiseSqrt();
-    R.noalias() = cholS.matrixL() * svd.matrixV() * lamih.asDiagonal();
-    Ri.noalias() = lamih.asDiagonal() * svd.matrixU().adjoint() *
-                   cholZ.matrixL().adjoint();
+    R.noalias() = cholS.matrixL() * svd.matrixV();
+    R *= lamih.asDiagonal();
+    Ri.noalias() = svd.matrixU().adjoint() * cholZ.matrixL().adjoint();
+    Ri = lamih.asDiagonal() * Ri;
     p.noalias() = R * R.adjoint();
     pi.noalias() = Ri.adjoint() * Ri;
     for (int j = 0; j < matrix_size; j++) {
@@ -215,10 +219,10 @@ namespace sym {
         Eigen::IndexPair<int>(1, 0)};
     RMatrix HD;
     HD.resizeLike(denseG);
-    tens_to_mat<is_complex>(Tpi.contract(denseGtens, prod_dims)
-                                .contract(Tpi, prod_dims)
-                                .shuffle(std::array<Eigen::Index, 3>{0, 2, 1}),
-                            HD);
+    t2m<is_complex>(Tpi.contract(denseGtens, prod_dims)
+                        .contract(Tpi, prod_dims)
+                        .shuffle(std::array<Eigen::Index, 3>{0, 2, 1}),
+                    HD);
     out(inds1, inds1).noalias() = denseG.transpose() * HD;
     out(inds2, inds1).noalias() = sparseG.transpose() * HD;
     StHS(out(inds2, inds2));
@@ -230,9 +234,8 @@ namespace sym {
   PSD<is_complex>::hessian_vector_product(const Eigen::Ref<const RVector>& v,
                                           Eigen::Ref<RVector> out) const {
     IMatrix V(matrix_size, matrix_size);
-    vec_to_mat<is_complex>(v, V);
-    mat_to_vec<is_complex>(pi * V.template selfadjointView<Eigen::Lower>() * pi,
-                           out);
+    v2m<is_complex>(v, V);
+    m2v<is_complex>(pi * V.template selfadjointView<Eigen::Lower>() * pi, out);
   }
 
   template <bool is_complex>
@@ -244,13 +247,12 @@ namespace sym {
   void PSD<is_complex>::inv_hessian_vector_product(
       const Eigen::Ref<const RVector>& v, Eigen::Ref<RVector> out) const {
     IMatrix V(matrix_size, matrix_size);
-    vec_to_mat<is_complex>(v, V);
-    mat_to_vec<is_complex>(p * V.template selfadjointView<Eigen::Lower>() * p,
-                           out);
+    v2m<is_complex>(v, V);
+    m2v<is_complex>(p * V.template selfadjointView<Eigen::Lower>() * p, out);
   }
 
   template <bool is_complex> double PSD<is_complex>::lam_squared_norm() const {
-    return lam.squaredNorm();
+    return lamSquaredNorm;
   }
 
   template <bool is_complex>
@@ -260,8 +262,8 @@ namespace sym {
     IMatrix dS(matrix_size, matrix_size);
     IMatrix dZ(matrix_size, matrix_size);
     IMatrix temp(matrix_size, matrix_size);
-    vec_to_mat<is_complex>(ds, dS);
-    vec_to_mat<is_complex>(dz, dZ);
+    v2m<is_complex>(ds, dS);
+    v2m<is_complex>(dz, dZ);
     Eigen::SelfAdjointEigenSolver<IMatrix> saes;
     temp.noalias() =
         Ri * dS.template selfadjointView<Eigen::Lower>() * Ri.adjoint();
@@ -286,16 +288,18 @@ namespace sym {
     IMatrix dS(matrix_size, matrix_size);
     IMatrix dZ(matrix_size, matrix_size);
     IMatrix temp(matrix_size, matrix_size);
-    vec_to_mat<is_complex>(ds, dS);
-    vec_to_mat<is_complex>(dz, dZ);
+    v2m<is_complex>(ds, dS);
+    v2m<is_complex>(dz, dZ);
     temp.noalias() = Ri * dS.template selfadjointView<Eigen::Lower>() *
                      dZ.template selfadjointView<Eigen::Lower>() * R;
     temp = Ri.adjoint() * temp.cwiseProduct(gam) * Ri;
-    vec_to_mat<is_complex>(s, dS);
-    vec_to_mat<is_complex>(z, dZ);
-    mat_to_vec<is_complex>(-dZ - (temp + temp.adjoint()) / 2.0 +
-                               sig * mu * dS.ldlt().solve(Id),
-                           out);
+    v2m<is_complex>(s, dS);
+    v2m<is_complex>(z, dZ);
+    m2v<is_complex>(
+        -dZ - (temp + temp.adjoint()) / 2.0 +
+            sig * mu *
+                dS.ldlt().solve(IMatrix::Identity(matrix_size, matrix_size)),
+        out);
   }
 } // namespace sym
 
