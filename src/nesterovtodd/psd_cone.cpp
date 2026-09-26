@@ -6,137 +6,184 @@
 #include <Eigen/SVD>
 #include <Eigen/SparseCore>
 #include <complex>
-#include <iostream>
 
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
 constexpr double isqrt2 = 0.70710678118654752440084436210484903928;
 
 namespace sym {
   template <> void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
-    // i == j, k == l
-    out = gu.transpose() * pi.cwiseAbs2() * gu;
-#pragma omp parallel for collapse(2)
-    for (int a = 0; a < sparseG.outerSize(); a++) {
-      for (int b = a; b < sparseG.outerSize(); b++) {
-        for (Eigen::SparseMatrix<double>::InnerIterator ita(sparseG, a); ita;
-             ++ita) {
-          auto [ia, ja, _] = index_lookup[ita.row()];
-          for (Eigen::SparseMatrix<double>::InnerIterator itb(sparseG, b); itb;
-               ++itb) {
-            auto [ib, jb, _] = index_lookup[itb.row()];
-            if (ia != ja) {
-              if (ib != jb) {
-                out(b, a) +=
-                    ita.value() * itb.value() *
-                    (pi(ib, ia) * pi(jb, ja) + pi(jb, ia) * pi(ib, ja));
-              } else {
-                out(b, a) +=
-                    sqrt2 * ita.value() * itb.value() * pi(ib, ia) * pi(ib, ja);
-              }
-            } else {
-              if (ib != jb) {
-                out(b, a) +=
-                    sqrt2 * ita.value() * itb.value() * pi(ib, ia) * pi(jb, ia);
-              }
-            }
+    out.setZero();
+    int nnz = sparseG.nonZeros();
+    for (int i = 0; i < nnz; i++) {
+      auto [ia, ja, a] = index_lookup[i];
+      if (ia != ja) {
+        for (int j = i; j < nnz; j++) {
+          auto [ib, jb, b] = index_lookup[j];
+          if (ib != jb) {
+            out(b, a) += vals[i] * vals[j] *
+                         (pi(ib, ia) * pi(jb, ja) + pi(jb, ia) * pi(ib, ja));
+          } else {
+            out(b, a) += sqrt2 * vals[i] * vals[j] * pi(ia, ib) * pi(ja, ib);
+          }
+        }
+      } else {
+        for (int j = i; j < nnz; j++) {
+          auto [ib, jb, b] = index_lookup[j];
+          if (ib != jb) {
+            out(b, a) += sqrt2 * vals[i] * vals[j] * pi(ib, ia) * pi(jb, ia);
+          } else {
+            out(b, a) += vals[i] * vals[j] * pi(ib, ia) * pi(ib, ia);
           }
         }
       }
     }
+    out.triangularView<Eigen::StrictlyLower>() = (out + out.transpose()).eval();
   }
 
   template <> void PSD<true>::StHS(Eigen::Ref<RMatrix> out) const {
-    out = gu.transpose() * pi.cwiseAbs2() * gu;
-#pragma omp parallel for collapse(2)
-    for (int a = 0; a < sparseG.outerSize(); a++) {
-      for (int b = a; b < sparseG.outerSize(); b++) {
-        for (Eigen::SparseMatrix<double>::InnerIterator ita(sparseG, a); ita;
-             ++ita) {
-          auto [ia, ja, ca] = index_lookup[ita.row()];
-          for (Eigen::SparseMatrix<double>::InnerIterator itb(sparseG, b); itb;
-               ++itb) {
-            auto [ib, jb, cb] = index_lookup[itb.row()];
-            if (ia != ja) {
-              if (ib != jb) {
-                if (ca) {
-                  if (cb) {
-                    out(b, a) += ita.value() * itb.value() *
-                                 (pi(ib, ia).real() * pi(jb, ja).real() +
-                                  pi(ib, ia).imag() * pi(jb, ja).imag() -
-                                  pi(jb, ia).real() * pi(ib, ja).real() -
-                                  pi(jb, ia).imag() * pi(ib, ja).imag());
-                  } else {
-                    out(b, a) += ita.value() * itb.value() *
-                                 (-pi(ib, ia).imag() * pi(jb, ja).real() +
-                                  pi(ib, ia).real() * pi(jb, ja).imag() -
-                                  pi(jb, ia).imag() * pi(ib, ja).real() +
-                                  pi(jb, ia).real() * pi(ib, ja).imag());
-                  }
-                } else {
-                  if (cb) {
-                    out(b, a) -= ita.value() * itb.value() *
-                                 (-pi(ib, ia).imag() * pi(jb, ja).real() +
-                                  pi(ib, ia).real() * pi(jb, ja).imag() +
-                                  pi(jb, ia).imag() * pi(ib, ja).real() -
-                                  pi(jb, ia).real() * pi(ib, ja).imag());
-                  } else {
-                    out(b, a) += ita.value() * itb.value() *
-                                 (pi(ib, ia).real() * pi(jb, ja).real() +
-                                  pi(ib, ia).imag() * pi(jb, ja).imag() +
-                                  pi(jb, ia).real() * pi(ib, ja).real() +
-                                  pi(jb, ia).imag() * pi(ib, ja).imag());
-                  }
-                }
+    out.setZero();
+    int nnz = sparseG.nonZeros();
+    for (int i = 0; i < nnz; i++) {
+      auto [ia, ja, a] = index_lookup[i];
+      bool ca = cmplx_id[i];
+      for (int j = i; j < nnz; j++) {
+        auto [ib, jb, b] = index_lookup[j];
+        bool cb = cmplx_id[j];
+        if (ia != ja) {
+          if (ib != jb) {
+            if (ca) {
+              if (cb) {
+                out(b, a) += vals[i] * vals[j] *
+                             (pi(ib, ia).real() * pi(jb, ja).real() +
+                              pi(ib, ia).imag() * pi(jb, ja).imag() -
+                              pi(jb, ia).real() * pi(ib, ja).real() -
+                              pi(jb, ia).imag() * pi(ib, ja).imag());
               } else {
-                if (ca) {
-                  out(b, a) += sqrt2 * ita.value() * itb.value() *
-                               (pi(ia, ib).imag() * pi(ja, ib).real() -
-                                pi(ia, ib).real() * pi(ja, ib).imag());
-                } else {
-                  out(b, a) += sqrt2 * ita.value() * itb.value() *
-                               (pi(ia, ib).real() * pi(ja, ib).real() +
-                                pi(ia, ib).imag() * pi(ja, ib).imag());
-                }
+                out(b, a) += vals[i] * vals[j] *
+                             (-pi(ib, ia).imag() * pi(jb, ja).real() +
+                              pi(ib, ia).real() * pi(jb, ja).imag() -
+                              pi(jb, ia).imag() * pi(ib, ja).real() +
+                              pi(jb, ia).real() * pi(ib, ja).imag());
               }
             } else {
-              if (ib != jb) {
-                if (cb) {
-                  out(b, a) -= isqrt2 * ita.value() * itb.value() *
-                               (-pi(ib, ia).imag() * pi(jb, ia).real() +
-                                pi(ib, ia).real() * pi(jb, ia).imag() +
-                                pi(jb, ia).imag() * pi(ib, ia).real() -
-                                pi(jb, ia).real() * pi(ib, ia).imag());
-                } else {
-                  out(b, a) += isqrt2 * ita.value() * itb.value() *
-                               (pi(ia, ib).real() * pi(jb, ia).real() -
-                                pi(ia, ib).imag() * pi(jb, ia).imag() +
-                                pi(ia, jb).real() * pi(ib, ia).real() -
-                                pi(ia, jb).imag() * pi(ib, ia).imag());
-                }
+              if (cb) {
+                out(b, a) -= vals[i] * vals[j] *
+                             (-pi(ib, ia).imag() * pi(jb, ja).real() +
+                              pi(ib, ia).real() * pi(jb, ja).imag() +
+                              pi(jb, ia).imag() * pi(ib, ja).real() -
+                              pi(jb, ia).real() * pi(ib, ja).imag());
+              } else {
+                out(b, a) += vals[i] * vals[j] *
+                             (pi(ib, ia).real() * pi(jb, ja).real() +
+                              pi(ib, ia).imag() * pi(jb, ja).imag() +
+                              pi(jb, ia).real() * pi(ib, ja).real() +
+                              pi(jb, ia).imag() * pi(ib, ja).imag());
               }
             }
+          } else {
+            if (ca) {
+              out(b, a) += sqrt2 * vals[i] * vals[j] *
+                           (pi(ia, ib).imag() * pi(ja, ib).real() -
+                            pi(ia, ib).real() * pi(ja, ib).imag());
+            } else {
+              out(b, a) += sqrt2 * vals[i] * vals[j] *
+                           (pi(ia, ib).real() * pi(ja, ib).real() +
+                            pi(ia, ib).imag() * pi(ja, ib).imag());
+            }
+          }
+        } else {
+          if (ib != jb) {
+            if (cb) {
+              out(b, a) -= isqrt2 * vals[i] * vals[j] *
+                           (-pi(ib, ia).imag() * pi(jb, ia).real() +
+                            pi(ib, ia).real() * pi(jb, ia).imag() +
+                            pi(jb, ia).imag() * pi(ib, ia).real() -
+                            pi(jb, ia).real() * pi(ib, ia).imag());
+            } else {
+              out(b, a) += isqrt2 * vals[i] * vals[j] *
+                           (pi(ia, ib).real() * pi(jb, ia).real() -
+                            pi(ia, ib).imag() * pi(jb, ia).imag() +
+                            pi(ia, jb).real() * pi(ib, ia).real() -
+                            pi(ia, jb).imag() * pi(ib, ia).imag());
+            }
+          } else {
+            out(b, a) += vals[i] * vals[j] *
+                         (pi(ia, ib).real() * pi(ia, ib).real() +
+                          pi(ia, ib).imag() * pi(ia, ib).imag());
           }
         }
       }
     }
+    // out.triangularView<Eigen::StrictlyLower>() = (out + out()).eval();
   }
 
   template <bool is_complex> void PSD<is_complex>::generate_index_lookup() {
-    index_lookup.reserve(num_variables_);
-    for (int j = 0; j < matrix_size; j++) {
-      index_lookup.emplace_back(j, j, false);
-    }
+    int nnz = sparseG.nonZeros();
+    index_lookup.reserve(nnz);
+    vals.reserve(nnz);
     if constexpr (is_complex) {
-      for (int j = 0; j < matrix_size; j++) {
-        for (int i = j + 1; i < matrix_size; i++) {
-          index_lookup.emplace_back(i, j, false);
-          index_lookup.emplace_back(i, j, true);
+      cmplx_id.reserve(nnz);
+      for (int a = 0; a < matrix_size; a++) {
+        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
+                 sparseG, a);
+             ita; ++ita) {
+          vals.push_back(ita.value());
+          index_lookup.push_back({a, a, static_cast<int>(ita.col())});
+          cmplx_id.push_back(false);
+        }
+      }
+      for (int a = matrix_size, i = 1, j = 0; a < sparseG.outerSize(); a += 2) {
+        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
+                 sparseG, a);
+             ita; ++ita) {
+          vals.push_back(ita.value());
+          index_lookup.push_back({i, j, static_cast<int>(ita.col())});
+          cmplx_id.push_back(false);
+        }
+        if (i == matrix_size - 1) {
+          j++;
+          i = j + 1;
+        } else {
+          i++;
+        }
+      }
+      for (int a = matrix_size + 1, i = 1, j = 0; a < sparseG.outerSize();
+           a += 2) {
+        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
+                 sparseG, a);
+             ita; ++ita) {
+          vals.push_back(ita.value());
+          index_lookup.push_back({i, j, static_cast<int>(ita.col())});
+          cmplx_id.push_back(true);
+        }
+        if (i == matrix_size - 1) {
+          j++;
+          i = j + 1;
+        } else {
+          i++;
         }
       }
     } else {
-      for (int j = 0; j < matrix_size; j++) {
-        for (int i = j + 1; i < matrix_size; i++) {
-          index_lookup.emplace_back(i, j, false);
+      for (int a = 0; a < matrix_size; a++) {
+        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
+                 sparseG, a);
+             ita; ++ita) {
+          vals.push_back(ita.value());
+          index_lookup.push_back({a, a, static_cast<int>(ita.col())});
+        }
+      }
+      for (int a = matrix_size, i = 1, j = 0; a < sparseG.outerSize(); a++) {
+        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
+                 sparseG, a);
+             ita; ++ita) {
+          vals.push_back(ita.value());
+          index_lookup.push_back({i, j, static_cast<int>(ita.col())});
+        }
+        if (i == matrix_size - 1) {
+          j++;
+          i = j + 1;
+        } else {
+          i++;
         }
       }
     }
@@ -158,14 +205,7 @@ namespace sym {
     gam.resizeLike(p);
     chi.resizeLike(p);
     lamih.resize(matrix_size);
-    gu.resize(matrix_size, sparseG.cols());
-    // gl.resize(sparseG.rows() - matrix_size, sparseG.cols());
-    gu = sparseG.topRows(matrix_size);
-    // gl = sparseG.bottomRows(num_variables_ - matrix_size);
     generate_index_lookup();
-    // std::cout << "sparseG:\n" << sparseG << "\n";
-    // std::cout << "gu:\n" << gu << "\n";
-    // std::cout << "gl:\n" << gl << "\n";
   }
 
   template <bool is_complex>

@@ -26,8 +26,10 @@ namespace sym {
     RVector lamih;
     RMatrix chi, gam, denseG;
     Eigen::Tensor<exttype, 3> denseGtens;
-    Eigen::SparseMatrix<double> sparseG, gu;
-    std::vector<std::tuple<int, int, bool>> index_lookup;
+    Eigen::SparseMatrix<double, Eigen::RowMajor> sparseG;
+    std::vector<std::array<int, 3>> index_lookup;
+    std::vector<bool> cmplx_id;
+    std::vector<double> vals;
 
     /// \brief Sparse-Hessian-Sparse product
     void StHS(Eigen::Ref<RMatrix> out) const;
