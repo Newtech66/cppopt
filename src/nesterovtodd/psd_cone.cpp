@@ -7,6 +7,7 @@
 #include <Eigen/SparseCore>
 #include <algorithm>
 #include <complex>
+#include <immintrin.h>
 #include <iostream>
 
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
@@ -41,35 +42,40 @@ namespace sym {
     out.triangularView<Eigen::Lower>().setZero();
     int cols = sparseG.cols();
 #pragma omp parallel for collapse(2)
-    for (int a = 0; a < cols; a++) {
-      for (int b = a; b < cols; b++) {
+    for (int s = 0; s < cols; s++) {
+      for (int a = 0; a < cols - s; a++) {
         for (int k = column_offsets[a]; k < column_offsets[a + 1]; k++) {
           auto [ia, ja] = index_lookup[k];
-          // IVector refia = pi(ia, Eigen::placeholders::all);
-          for (int l = column_offsets[b]; l < column_offsets[b + 1]; l++) {
-            auto [ib, jb] = index_lookup[l];
-            if (ia != ja and ib != jb) {
-              auto h = pi(ia, ib) * pi(jb, ja);
-              auto j = pi(ia, jb) * pi(ib, ja);
-              if (cmplx_id[k] and cmplx_id[l]) {
-                out(b, a) += vals[k] * vals[l] * (h.real() - j.real());
-              } else if (cmplx_id[k] and not cmplx_id[l]) {
-                out(b, a) += vals[k] * vals[l] * (h.imag() + j.imag());
-              } else if (not cmplx_id[k] and cmplx_id[l]) {
-                out(b, a) += vals[k] * vals[l] * (-h.imag() + j.imag());
+          if (ia == ja) {
+            for (int l = column_offsets[a + s]; l < column_offsets[a + s + 1];
+                 l++) {
+              auto [ib, jb] = index_lookup[l];
+              if (ib == jb) {
+                out(a + s, a) +=
+                    vals[k].real() * vals[l].real() * std::norm(pi(ib, ia));
               } else {
-                out(b, a) += vals[k] * vals[l] * (h.real() + j.real());
+                auto h = vals[l] * pi(ia, ib) * pi(jb, ia);
+                out(a + s, a) += sqrt2 * vals[k].real() * h.real();
               }
-            } else if (ia == ja and ib == jb) {
-              out(b, a) += vals[k] * vals[l] * std::norm(pi(ib, ia));
-            } else if (ia == ja and ib != jb) {
-              auto h = pi(ia, ib) * pi(jb, ia);
-              out(b, a) += sqrt2 * vals[k] * vals[l] *
-                           (cmplx_id[l] ? -h.imag() : h.real());
-            } else {
-              auto h = pi(ib, ia) * pi(ja, ib);
-              out(b, a) += sqrt2 * vals[k] * vals[l] *
-                           (cmplx_id[k] ? -h.imag() : h.real());
+            }
+          } else {
+            for (int l = column_offsets[a + s]; l < column_offsets[a + s + 1];
+                 l++) {
+              auto [ib, jb] = index_lookup[l];
+              if (ib == jb) {
+                auto h = vals[k] * pi(ib, ia) * std::conj(pi(ib, ja));
+                out(a + s, a) += sqrt2 * vals[l].real() * h.real();
+              } else {
+                typedef double v4pd __attribute__ ((vector_size (32)));
+                auto x = vals[k] * pi(ib, ia);
+                auto y = vals[l] * pi(jb, ja);
+                auto z = vals[k] * vals[l];
+                auto w = std::conj(pi(jb, ia)) * pi(ib, ja);
+                v4pd g1{x.real(), x.imag(), z.real(), z.imag()};
+                v4pd g2{y.real(), y.imag(), w.real(), w.imag()};
+                v4pd gr = g1 * g2;
+                out(a + s, a) += gr[0] + gr[1] + gr[2] + gr[3];
+              }
             }
           }
         }
@@ -83,8 +89,8 @@ namespace sym {
     int msz = matrix_size;
     column_offsets.reserve(sparseG.cols() + 1);
     vals.reserve(sparseG.nonZeros());
+    index_lookup.reserve(sparseG.nonZeros());
     if constexpr (is_complex) {
-      cmplx_id.reserve(sparseG.nonZeros());
       auto to_mat_idx = [msz](int p) -> std::array<int, 2> {
         if (p < msz)
           return {p, p};
@@ -104,12 +110,28 @@ namespace sym {
       };
       for (int a = 0; a < sparseG.cols(); a++) {
         column_offsets.push_back(vals.size());
+        int lasti{-1}, lastj{-1};
         for (typename decltype(sparseG)::InnerIterator ita(sparseG, a); ita;
              ++ita) {
-          vals.push_back(ita.value());
-          cmplx_id.push_back(
-              ((ita.row() >= msz) and (ita.row() - msz) % 2 == 1));
-          index_lookup.push_back(to_mat_idx(ita.row()));
+          auto [i, j] = to_mat_idx(ita.row());
+          if (i == j) {
+            vals.emplace_back(ita.value());
+            index_lookup.push_back({i, j});
+          } else {
+            if (lasti == i and lastj == j) {
+              vals.back().imag(ita.value());
+            } else {
+              if ((ita.row() - matrix_size) % 2 == 0) {
+                vals.emplace_back(ita.value(), 0);
+                index_lookup.push_back({i, j});
+              } else {
+                vals.emplace_back(0, ita.value());
+                index_lookup.push_back({i, j});
+              }
+            }
+          }
+          lasti = i;
+          lastj = j;
         }
       }
       column_offsets.push_back(vals.size());
@@ -141,11 +163,25 @@ namespace sym {
       }
       column_offsets.push_back(vals.size());
     }
+    vals.shrink_to_fit();
+    column_offsets.shrink_to_fit();
+    index_lookup.shrink_to_fit();
+    // std::cout << "sparseG:\n" << sparseG << "\n";
     std::cout << "column offsets:\n";
     for (auto e : column_offsets) {
       std::cout << e << " ";
     }
-    std::cout << "\n";
+    // std::cout << "\n";
+    // std::cout << "vals:\n";
+    // for (auto e : vals) {
+    //   std::cout << e << " ";
+    // }
+    // std::cout << "\n";
+    // std::cout << "index lookup:\n";
+    // for (auto [a, b] : index_lookup) {
+    //   std::cout << a << " " << b << "\n";
+    // }
+    // std::cout << "\n";
   }
 
   template <bool is_complex>

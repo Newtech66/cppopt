@@ -9,6 +9,8 @@ find_package(OpenMP REQUIRED)
 
 option(BUILD_TESTS "Build the tests directory" ON)
 
+set(CMAKE_CXX_FLAGS_RELEASE "")
+
 add_library(cppopt_sym)
 target_compile_features(cppopt_sym PUBLIC cxx_std_17)
 target_link_libraries(cppopt_sym
@@ -28,7 +30,7 @@ target_compile_definitions(cppopt_sym
     "NDEBUG"
 )
 target_compile_options(cppopt_sym
-  PUBLIC "-g" "-O3" "-march=native"
+  PUBLIC "-g" "-O2" "-ffast-math" "-march=native"
 )
 target_link_options(cppopt_sym
   PUBLIC "-llapacke"
