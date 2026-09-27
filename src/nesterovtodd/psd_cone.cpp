@@ -7,9 +7,14 @@
 #include <Eigen/SparseCore>
 #include <algorithm>
 #include <complex>
+#include <emmintrin.h>
 #include <immintrin.h>
 #include <iostream>
+#include <x86intrin.h>
 
+typedef double v8d __attribute__((vector_size(64)));
+typedef double v4d __attribute__((vector_size(32)));
+typedef double v2d __attribute__((vector_size(16)));
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
 
 namespace sym {
@@ -66,15 +71,36 @@ namespace sym {
                 auto h = vals[k] * pi(ib, ia) * std::conj(pi(ib, ja));
                 out(a + s, a) += sqrt2 * vals[l].real() * h.real();
               } else {
-                typedef double v4pd __attribute__ ((vector_size (32)));
-                auto x = vals[k] * pi(ib, ia);
-                auto y = vals[l] * pi(jb, ja);
-                auto z = vals[k] * vals[l];
-                auto w = std::conj(pi(jb, ia)) * pi(ib, ja);
-                v4pd g1{x.real(), x.imag(), z.real(), z.imag()};
-                v4pd g2{y.real(), y.imag(), w.real(), w.imag()};
-                v4pd gr = g1 * g2;
-                out(a + s, a) += gr[0] + gr[1] + gr[2] + gr[3];
+                auto aa{pi(ib, ia)};
+                auto c{pi(jb, ia)};
+                auto b{pi(jb, ja)};
+                auto d{pi(ib, ja)};
+                // (y0 + iy1)(y2 + iy3) = y0y2-y1y3 + i(y1y2+y0y3)
+                __m256d y0 = _mm256_set_pd(vals[k].real(), vals[l].real(),
+                                           vals[k].real(), c.real());
+                __m256d y1 = _mm256_set_pd(vals[k].imag(), vals[l].imag(),
+                                           vals[k].imag(), -c.imag());
+                __m256d y2 = _mm256_set_pd(aa.real(), b.real(), vals[l].real(),
+                                           d.real());
+                __m256d y3 = _mm256_set_pd(aa.imag(), b.imag(), vals[l].imag(),
+                                           d.imag());
+                __m256d y4 = _mm256_mul_pd(y0, y2);
+                __m256d y5 = _mm256_mul_pd(y0, y3);
+                __m256d y6 = _mm256_mul_pd(y1, y2);
+                __m256d y7 = _mm256_mul_pd(y1, y3);
+                y4 = _mm256_sub_pd(y4, y7);             // real
+                y5 = _mm256_add_pd(y5, y6);             // imag
+                y6 = _mm256_blend_pd(y4, y5, 0b1010);   // r i r i
+                y7 = _mm256_blend_pd(y4, y5, 0b0101);   // i r i r
+                y4 = _mm256_shuffle_pd(y7, y7, 0b0101); // r i r i
+                y5 = y4 * y6;
+                // https://stackoverflow.com/questions/6996764/fastest-way-to-do-horizontal-sse-vector-sum-or-other-reduction
+                __m128d vlow = _mm256_castpd256_pd128(y5);
+                __m128d vhigh = _mm256_extractf128_pd(y5, 1); // high 128
+                vlow = _mm_add_pd(vlow, vhigh);               // add the low 128
+                vhigh = _mm_shuffle_pd(vlow, vlow, 1);
+                vlow = _mm_add_pd(vlow, vhigh);
+                out(a + s, a) += _mm_cvtsd_f64(vlow);
               }
             }
           }
@@ -166,22 +192,6 @@ namespace sym {
     vals.shrink_to_fit();
     column_offsets.shrink_to_fit();
     index_lookup.shrink_to_fit();
-    // std::cout << "sparseG:\n" << sparseG << "\n";
-    std::cout << "column offsets:\n";
-    for (auto e : column_offsets) {
-      std::cout << e << " ";
-    }
-    // std::cout << "\n";
-    // std::cout << "vals:\n";
-    // for (auto e : vals) {
-    //   std::cout << e << " ";
-    // }
-    // std::cout << "\n";
-    // std::cout << "index lookup:\n";
-    // for (auto [a, b] : index_lookup) {
-    //   std::cout << a << " " << b << "\n";
-    // }
-    // std::cout << "\n";
   }
 
   template <bool is_complex>
