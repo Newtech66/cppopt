@@ -25,9 +25,10 @@ target_compile_definitions(cppopt_sym
     "EIGEN_NO_AUTOMATIC_RESIZING"
     "EIGEN_USE_BLAS"
     "EIGEN_USE_LAPACKE"
+    "NDEBUG"
 )
 target_compile_options(cppopt_sym
-  PUBLIC "-ggdb" "-O3" "-DNDEBUG" "-march=native"
+  PUBLIC "-g" "-O3" "-march=native"
 )
 target_link_options(cppopt_sym
   PUBLIC "-llapacke"

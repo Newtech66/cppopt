@@ -5,188 +5,147 @@
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
 #include <Eigen/SparseCore>
+#include <algorithm>
 #include <complex>
+#include <iostream>
 
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
-constexpr double isqrt2 = 0.70710678118654752440084436210484903928;
 
 namespace sym {
   template <> void PSD<false>::StHS(Eigen::Ref<RMatrix> out) const {
-    out.setZero();
-    int nnz = sparseG.nonZeros();
-    for (int i = 0; i < nnz; i++) {
-      auto [ia, ja, a] = index_lookup[i];
-      if (ia != ja) {
-        for (int j = i; j < nnz; j++) {
-          auto [ib, jb, b] = index_lookup[j];
-          if (ib != jb) {
-            out(b, a) += vals[i] * vals[j] *
-                         (pi(ib, ia) * pi(jb, ja) + pi(jb, ia) * pi(ib, ja));
-          } else {
-            out(b, a) += sqrt2 * vals[i] * vals[j] * pi(ia, ib) * pi(ja, ib);
-          }
-        }
-      } else {
-        for (int j = i; j < nnz; j++) {
-          auto [ib, jb, b] = index_lookup[j];
-          if (ib != jb) {
-            out(b, a) += sqrt2 * vals[i] * vals[j] * pi(ib, ia) * pi(jb, ia);
-          } else {
-            out(b, a) += vals[i] * vals[j] * pi(ib, ia) * pi(ib, ia);
+    out.triangularView<Eigen::Lower>().setZero();
+    int cols = sparseG.cols();
+    for (int a = 0; a < cols; a++) {
+      for (int b = a; b < cols; b++) {
+        for (int k = column_offsets[a]; k < column_offsets[a + 1]; k++) {
+          auto [ia, ja] = index_lookup[k];
+          for (int l = column_offsets[b]; l < column_offsets[b + 1]; l++) {
+            auto [ib, jb] = index_lookup[l];
+            if (ia != ja and ib != jb) {
+              out(b, a) += vals[k] * vals[l] *
+                           (pi(ia, ib) * pi(jb, ja) + pi(ia, jb) * pi(ib, ja));
+            } else if (ia == ja and ib == jb) {
+              out(b, a) += vals[k] * vals[l] * pi(ib, ia) * pi(ib, ia);
+            } else {
+              out(b, a) += sqrt2 * vals[k] * vals[l] * pi(ib, ia) * pi(jb, ja);
+            }
           }
         }
       }
     }
-    out.triangularView<Eigen::StrictlyLower>() = (out + out.transpose()).eval();
+    out.triangularView<Eigen::StrictlyUpper>() =
+        out.triangularView<Eigen::StrictlyLower>().transpose();
   }
 
   template <> void PSD<true>::StHS(Eigen::Ref<RMatrix> out) const {
-    out.setZero();
-    int nnz = sparseG.nonZeros();
-    for (int i = 0; i < nnz; i++) {
-      auto [ia, ja, a] = index_lookup[i];
-      bool ca = cmplx_id[i];
-      for (int j = i; j < nnz; j++) {
-        auto [ib, jb, b] = index_lookup[j];
-        bool cb = cmplx_id[j];
-        if (ia != ja) {
-          if (ib != jb) {
-            if (ca) {
-              if (cb) {
-                out(b, a) += vals[i] * vals[j] *
-                             (pi(ib, ia).real() * pi(jb, ja).real() +
-                              pi(ib, ia).imag() * pi(jb, ja).imag() -
-                              pi(jb, ia).real() * pi(ib, ja).real() -
-                              pi(jb, ia).imag() * pi(ib, ja).imag());
+    out.triangularView<Eigen::Lower>().setZero();
+    int cols = sparseG.cols();
+#pragma omp parallel for collapse(2)
+    for (int a = 0; a < cols; a++) {
+      for (int b = a; b < cols; b++) {
+        for (int k = column_offsets[a]; k < column_offsets[a + 1]; k++) {
+          auto [ia, ja] = index_lookup[k];
+          // IVector refia = pi(ia, Eigen::placeholders::all);
+          for (int l = column_offsets[b]; l < column_offsets[b + 1]; l++) {
+            auto [ib, jb] = index_lookup[l];
+            if (ia != ja and ib != jb) {
+              auto h = pi(ia, ib) * pi(jb, ja);
+              auto j = pi(ia, jb) * pi(ib, ja);
+              if (cmplx_id[k] and cmplx_id[l]) {
+                out(b, a) += vals[k] * vals[l] * (h.real() - j.real());
+              } else if (cmplx_id[k] and not cmplx_id[l]) {
+                out(b, a) += vals[k] * vals[l] * (h.imag() + j.imag());
+              } else if (not cmplx_id[k] and cmplx_id[l]) {
+                out(b, a) += vals[k] * vals[l] * (-h.imag() + j.imag());
               } else {
-                out(b, a) += vals[i] * vals[j] *
-                             (-pi(ib, ia).imag() * pi(jb, ja).real() +
-                              pi(ib, ia).real() * pi(jb, ja).imag() -
-                              pi(jb, ia).imag() * pi(ib, ja).real() +
-                              pi(jb, ia).real() * pi(ib, ja).imag());
+                out(b, a) += vals[k] * vals[l] * (h.real() + j.real());
               }
+            } else if (ia == ja and ib == jb) {
+              out(b, a) += vals[k] * vals[l] * std::norm(pi(ib, ia));
+            } else if (ia == ja and ib != jb) {
+              auto h = pi(ia, ib) * pi(jb, ia);
+              out(b, a) += sqrt2 * vals[k] * vals[l] *
+                           (cmplx_id[l] ? -h.imag() : h.real());
             } else {
-              if (cb) {
-                out(b, a) -= vals[i] * vals[j] *
-                             (-pi(ib, ia).imag() * pi(jb, ja).real() +
-                              pi(ib, ia).real() * pi(jb, ja).imag() +
-                              pi(jb, ia).imag() * pi(ib, ja).real() -
-                              pi(jb, ia).real() * pi(ib, ja).imag());
-              } else {
-                out(b, a) += vals[i] * vals[j] *
-                             (pi(ib, ia).real() * pi(jb, ja).real() +
-                              pi(ib, ia).imag() * pi(jb, ja).imag() +
-                              pi(jb, ia).real() * pi(ib, ja).real() +
-                              pi(jb, ia).imag() * pi(ib, ja).imag());
-              }
+              auto h = pi(ib, ia) * pi(ja, ib);
+              out(b, a) += sqrt2 * vals[k] * vals[l] *
+                           (cmplx_id[k] ? -h.imag() : h.real());
             }
-          } else {
-            if (ca) {
-              out(b, a) += sqrt2 * vals[i] * vals[j] *
-                           (pi(ia, ib).imag() * pi(ja, ib).real() -
-                            pi(ia, ib).real() * pi(ja, ib).imag());
-            } else {
-              out(b, a) += sqrt2 * vals[i] * vals[j] *
-                           (pi(ia, ib).real() * pi(ja, ib).real() +
-                            pi(ia, ib).imag() * pi(ja, ib).imag());
-            }
-          }
-        } else {
-          if (ib != jb) {
-            if (cb) {
-              out(b, a) -= isqrt2 * vals[i] * vals[j] *
-                           (-pi(ib, ia).imag() * pi(jb, ia).real() +
-                            pi(ib, ia).real() * pi(jb, ia).imag() +
-                            pi(jb, ia).imag() * pi(ib, ia).real() -
-                            pi(jb, ia).real() * pi(ib, ia).imag());
-            } else {
-              out(b, a) += isqrt2 * vals[i] * vals[j] *
-                           (pi(ia, ib).real() * pi(jb, ia).real() -
-                            pi(ia, ib).imag() * pi(jb, ia).imag() +
-                            pi(ia, jb).real() * pi(ib, ia).real() -
-                            pi(ia, jb).imag() * pi(ib, ia).imag());
-            }
-          } else {
-            out(b, a) += vals[i] * vals[j] *
-                         (pi(ia, ib).real() * pi(ia, ib).real() +
-                          pi(ia, ib).imag() * pi(ia, ib).imag());
           }
         }
       }
     }
-    // out.triangularView<Eigen::StrictlyLower>() = (out + out()).eval();
+    out.triangularView<Eigen::StrictlyUpper>() =
+        out.triangularView<Eigen::StrictlyLower>().transpose();
   }
 
   template <bool is_complex> void PSD<is_complex>::generate_index_lookup() {
-    int nnz = sparseG.nonZeros();
-    index_lookup.reserve(nnz);
-    vals.reserve(nnz);
+    int msz = matrix_size;
+    column_offsets.reserve(sparseG.cols() + 1);
+    vals.reserve(sparseG.nonZeros());
     if constexpr (is_complex) {
-      cmplx_id.reserve(nnz);
-      for (int a = 0; a < matrix_size; a++) {
-        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
-                 sparseG, a);
-             ita; ++ita) {
+      cmplx_id.reserve(sparseG.nonZeros());
+      auto to_mat_idx = [msz](int p) -> std::array<int, 2> {
+        if (p < msz)
+          return {p, p};
+        p -= msz;
+        int l = 0, r = msz - 1, mid{}, ansj{-1};
+        while (l <= r) {
+          mid = l + (r - l) / 2;
+          if (msz * mid - mid * (mid + 1) / 2 <= p / 2) {
+            ansj = mid;
+            l = mid + 1;
+          } else {
+            r = mid - 1;
+          }
+        }
+        int ansi = ansj + 1 + p / 2 - (msz * ansj - ansj * (ansj + 1) / 2);
+        return {ansi, ansj};
+      };
+      for (int a = 0; a < sparseG.cols(); a++) {
+        column_offsets.push_back(vals.size());
+        for (typename decltype(sparseG)::InnerIterator ita(sparseG, a); ita;
+             ++ita) {
           vals.push_back(ita.value());
-          index_lookup.push_back({a, a, static_cast<int>(ita.col())});
-          cmplx_id.push_back(false);
+          cmplx_id.push_back(
+              ((ita.row() >= msz) and (ita.row() - msz) % 2 == 1));
+          index_lookup.push_back(to_mat_idx(ita.row()));
         }
       }
-      for (int a = matrix_size, i = 1, j = 0; a < sparseG.outerSize(); a += 2) {
-        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
-                 sparseG, a);
-             ita; ++ita) {
-          vals.push_back(ita.value());
-          index_lookup.push_back({i, j, static_cast<int>(ita.col())});
-          cmplx_id.push_back(false);
-        }
-        if (i == matrix_size - 1) {
-          j++;
-          i = j + 1;
-        } else {
-          i++;
-        }
-      }
-      for (int a = matrix_size + 1, i = 1, j = 0; a < sparseG.outerSize();
-           a += 2) {
-        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
-                 sparseG, a);
-             ita; ++ita) {
-          vals.push_back(ita.value());
-          index_lookup.push_back({i, j, static_cast<int>(ita.col())});
-          cmplx_id.push_back(true);
-        }
-        if (i == matrix_size - 1) {
-          j++;
-          i = j + 1;
-        } else {
-          i++;
-        }
-      }
+      column_offsets.push_back(vals.size());
     } else {
-      for (int a = 0; a < matrix_size; a++) {
-        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
-                 sparseG, a);
-             ita; ++ita) {
+      auto to_mat_idx = [msz](int p) -> std::array<int, 2> {
+        if (p < msz)
+          return {p, p};
+        p -= msz;
+        int l = 0, r = msz - 1, mid{}, ansj{-1};
+        while (l <= r) {
+          mid = l + (r - l) / 2;
+          if (msz * mid - mid * (mid + 1) / 2 <= p) {
+            ansj = mid;
+            l = mid + 1;
+          } else {
+            r = mid - 1;
+          }
+        }
+        int ansi = ansj + 1 + p - (msz * ansj - ansj * (ansj + 1) / 2);
+        return {ansi, ansj};
+      };
+      for (int a = 0; a < sparseG.cols(); a++) {
+        column_offsets.push_back(vals.size());
+        for (typename decltype(sparseG)::InnerIterator ita(sparseG, a); ita;
+             ++ita) {
           vals.push_back(ita.value());
-          index_lookup.push_back({a, a, static_cast<int>(ita.col())});
+          index_lookup.push_back(to_mat_idx(ita.row()));
         }
       }
-      for (int a = matrix_size, i = 1, j = 0; a < sparseG.outerSize(); a++) {
-        for (Eigen::SparseMatrix<double, Eigen::RowMajor>::InnerIterator ita(
-                 sparseG, a);
-             ita; ++ita) {
-          vals.push_back(ita.value());
-          index_lookup.push_back({i, j, static_cast<int>(ita.col())});
-        }
-        if (i == matrix_size - 1) {
-          j++;
-          i = j + 1;
-        } else {
-          i++;
-        }
-      }
+      column_offsets.push_back(vals.size());
     }
+    std::cout << "column offsets:\n";
+    for (auto e : column_offsets) {
+      std::cout << e << " ";
+    }
+    std::cout << "\n";
   }
 
   template <bool is_complex>

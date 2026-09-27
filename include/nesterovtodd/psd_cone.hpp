@@ -26,10 +26,15 @@ namespace sym {
     RVector lamih;
     RMatrix chi, gam, denseG;
     Eigen::Tensor<exttype, 3> denseGtens;
-    Eigen::SparseMatrix<double, Eigen::RowMajor> sparseG;
-    std::vector<std::array<int, 3>> index_lookup;
-    std::vector<bool> cmplx_id;
+    Eigen::SparseMatrix<double> sparseG;
+    // stores offset in vals to i-th column
+    std::vector<int> column_offsets;
+    // values
     std::vector<double> vals;
+    // internal (row, col) of value
+    std::vector<std::array<int, 2>> index_lookup;
+    // is complex?
+    std::vector<bool> cmplx_id;
 
     /// \brief Sparse-Hessian-Sparse product
     void StHS(Eigen::Ref<RMatrix> out) const;
