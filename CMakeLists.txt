@@ -30,7 +30,7 @@ target_compile_definitions(cppopt_sym
     "NDEBUG"
 )
 target_compile_options(cppopt_sym
-  PUBLIC "-g" "-O2" "-ffast-math" "-march=native"
+  PUBLIC "-g" "-O3" "-ffast-math" "-march=native"
 )
 target_link_options(cppopt_sym
   PUBLIC "-llapacke"
