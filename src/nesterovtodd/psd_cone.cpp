@@ -46,6 +46,7 @@ namespace sym {
 #pragma omp parallel for collapse(2)
     for (int s = 0; s < cols; s++) {
       for (int a = 0; a < cols - s; a++) {
+        double res = 0.0;
         for (int k = column_offsets[a]; k < column_offsets[a + 1]; k++) {
           auto [ia, ja] = index_lookup[k];
           if (ia == ja) {
@@ -53,11 +54,10 @@ namespace sym {
                  l++) {
               auto [ib, jb] = index_lookup[l];
               if (ib == jb) {
-                out(a + s, a) +=
-                    vals[k].real() * vals[l].real() * std::norm(pi(ib, ia));
+                res += vals[k].real() * vals[l].real() * std::norm(pi(ib, ia));
               } else {
                 auto h = vals[l] * pi(ia, ib) * pi(jb, ia);
-                out(a + s, a) += sqrt2 * vals[k].real() * h.real();
+                res += sqrt2 * vals[k].real() * h.real();
               }
             }
           } else {
@@ -66,11 +66,11 @@ namespace sym {
               auto [ib, jb] = index_lookup[l];
               if (ib == jb) {
                 auto h = vals[k] * pi(ib, ia) * std::conj(pi(ib, ja));
-                out(a + s, a) += sqrt2 * vals[l].real() * h.real();
+                res += sqrt2 * vals[l].real() * h.real();
               } else {
                 auto xx = std::conj(pi(ib, ia)) * pi(jb, ja);
                 auto zz = std::conj(pi(jb, ia)) * pi(ib, ja);
-                out(a + s, a) +=
+                res +=
                     vals[k].real() * vals[l].real() * (xx.real() + zz.real()) +
                     vals[k].imag() * vals[l].real() * (xx.imag() + zz.imag()) +
                     vals[k].real() * vals[l].imag() * (-xx.imag() + zz.imag()) +
@@ -79,6 +79,7 @@ namespace sym {
             }
           }
         }
+        out(a + s, a) = res;
       }
     }
     out.triangularView<Eigen::StrictlyUpper>() =
