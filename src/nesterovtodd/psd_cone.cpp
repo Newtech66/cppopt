@@ -56,12 +56,12 @@ namespace sym {
             }
           }
         } else {
-          auto xx = pi(ia, ia).real() * pi(ja, ja).real();
+          auto xx = pi(ia, ia) * pi(ja, ja);
           auto zz = pi(ia, ja) * pi(ia, ja);
-          res += vals[k].real() * vals[k].real() * (xx + zz.real()) +
-                 vals[k].imag() * vals[k].real() * zz.imag() +
-                 vals[k].real() * vals[k].imag() * zz.imag() +
-                 vals[k].imag() * vals[k].imag() * (xx - zz.real());
+          res += vals[k].real() * vals[k].real() * (xx.real() + zz.real()) +
+                 vals[k].imag() * vals[k].real() * (xx.imag() + zz.imag()) +
+                 vals[k].real() * vals[k].imag() * (-xx.imag() + zz.imag()) +
+                 vals[k].imag() * vals[k].imag() * (xx.real() - zz.real());
           for (int l = k + 1; l < column_offsets[a + 1]; l++) {
             auto [ib, jb] = index_lookup[l];
             auto xx = std::conj(pi(ib, ia)) * pi(jb, ja);
