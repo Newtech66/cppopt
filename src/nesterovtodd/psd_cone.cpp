@@ -7,11 +7,7 @@
 #include <Eigen/SparseCore>
 #include <algorithm>
 #include <complex>
-#include <x86intrin.h>
 
-typedef double v8d __attribute__((vector_size(64)));
-typedef double v4d __attribute__((vector_size(32)));
-typedef double v2d __attribute__((vector_size(16)));
 constexpr double sqrt2 = 1.4142135623730950488016887242096980786;
 
 namespace sym {
@@ -41,10 +37,47 @@ namespace sym {
   }
 
   template <> void PSD<true>::StHS(Eigen::Ref<RMatrix> out) const {
-    out.triangularView<Eigen::Lower>().setZero();
     int cols = sparseG.cols();
-#pragma omp parallel for collapse(2)
-    for (int s = 0; s < cols; s++) {
+#pragma omp parallel loop
+    for (int a = 0; a < cols; a++) {
+      double res = 0.0;
+      for (int k = column_offsets[a]; k < column_offsets[a + 1]; k++) {
+        auto [ia, ja] = index_lookup[k];
+        if (ia == ja) {
+          res += vals[k].real() * vals[k].real() * std::norm(pi(ia, ia));
+          for (int l = k + 1; l < column_offsets[a + 1]; l++) {
+            auto [ib, jb] = index_lookup[l];
+            if (ib == jb) {
+              res +=
+                  2 * vals[k].real() * vals[l].real() * std::norm(pi(ib, ia));
+            } else {
+              auto h = vals[l] * pi(ia, ib) * pi(jb, ia);
+              res += 2 * sqrt2 * vals[k].real() * h.real();
+            }
+          }
+        } else {
+          auto xx = pi(ia, ia).real() * pi(ja, ja).real();
+          auto zz = pi(ia, ja) * pi(ia, ja);
+          res += vals[k].real() * vals[k].real() * (xx + zz.real()) +
+                 vals[k].imag() * vals[k].real() * zz.imag() +
+                 vals[k].real() * vals[k].imag() * zz.imag() +
+                 vals[k].imag() * vals[k].imag() * (xx - zz.real());
+          for (int l = k + 1; l < column_offsets[a + 1]; l++) {
+            auto [ib, jb] = index_lookup[l];
+            auto xx = std::conj(pi(ib, ia)) * pi(jb, ja);
+            auto zz = std::conj(pi(jb, ia)) * pi(ib, ja);
+            res += 2 *
+                   (vals[k].real() * vals[l].real() * (xx.real() + zz.real()) +
+                    vals[k].imag() * vals[l].real() * (xx.imag() + zz.imag()) +
+                    vals[k].real() * vals[l].imag() * (-xx.imag() + zz.imag()) +
+                    vals[k].imag() * vals[l].imag() * (xx.real() - zz.real()));
+          }
+        }
+      }
+      out(a, a) = res;
+    }
+#pragma omp parallel loop collapse(2)
+    for (int s = 1; s < cols; s++) {
       for (int a = 0; a < cols - s; a++) {
         double res = 0.0;
         for (int k = column_offsets[a]; k < column_offsets[a + 1]; k++) {
